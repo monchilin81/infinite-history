@@ -187,6 +187,7 @@ console.log('\n— 7. Registros del diario corruptos o ilegibles —');
   const v3 = new URL('../v3/', import.meta.url);
   copyFileSync(fileURLToPath(new URL('store.js', v3)), join(dir, 'v3', 'store.js'));
   copyFileSync(fileURLToPath(new URL('model.js', v3)), join(dir, 'v3', 'model.js'));
+  for (const f of ['i18n.js', 'i18n-en.js']) copyFileSync(fileURLToPath(new URL('../' + f, v3)), join(dir, f));
   writeFileSync(join(dir, 'v3', 'codec.js'), `export const CODEC = 'json-v1';
 export async function encodeChunk(o) { return JSON.stringify(o); }
 export async function decodeChunk(d) { return JSON.parse(d); }

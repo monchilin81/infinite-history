@@ -12,6 +12,7 @@
 //
 // Las funciones puras (serializeIndex, deserializeIndex, applyJournalToIndex) se prueban en node
 // (tools/test-cache.mjs); la parte de IndexedDB (openSearchCache, saveSearchCache, followCompaction) es fina.
+import { $t } from '../i18n.js';
 import { pageEntry, frecOf, stem } from './engine.js';
 import { CODEC, CHUNK_FORMAT, encodeChunk, decodeChunk, isSealedChunk } from '../v3/codec.js';
 import { openV3, getMeta, getChunks, readJournal } from '../v3/store.js';
@@ -63,7 +64,7 @@ export function serializeIndex(idx) {
 export function deserializeIndex(parts, now = Date.now()) {
   const t0 = Date.now();
   const o = Object.assign({}, ...parts);
-  if (o.v !== SIDX_FORMAT) throw new Error('Formato de caché de búsqueda desconocido');
+  if (o.v !== SIDX_FORMAT) throw new Error($t('Formato de caché de búsqueda desconocido'));
   const N = o.N;
   const last = fromB64(o.last, Float64Array), n = fromB64(o.n, Float64Array);
   const pages = new Array(N);
@@ -226,7 +227,7 @@ function retitle(idx, list, before) {
 // ---------- IndexedDB ----------
 const done = (tx) => new Promise((res, rej) => {
   tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
-  tx.onabort = () => rej(tx.error || new Error('Transacción abortada'));
+  tx.onabort = () => rej(tx.error || new Error($t('Transacción abortada')));
 });
 // La caché depende también del código que indexa (engine.js, semantic/text.js…): se liga a la versión
 // de la extensión, así que cualquier actualización la invalida y se rehace sola.

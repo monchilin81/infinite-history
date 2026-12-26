@@ -1,5 +1,6 @@
 // v3/legacy.js — la base antigua v2 ('infinite_history', en claro). Tras activar el cifrado se borra y NO se
 // debe volver a abrir: indexedDB.open('infinite_history') la crearía de nuevo (vacía).
+import { $t } from '../i18n.js';
 export const LEGACY_DB = 'infinite_history';
 // Marca en chrome.storage.local (la misma que mira db.js): la v2 se borró y no se vuelve a abrir.
 export const LEGACY_RETIRED_KEY = 'ih.v2Deleted';
@@ -31,7 +32,7 @@ export async function readLegacyEntries() {
     let created = false;
     const req = indexedDB.open(LEGACY_DB);
     req.onupgradeneeded = () => { created = true; try { req.transaction.abort(); } catch { /* nada */ } };
-    req.onerror = () => (created ? resolve(null) : reject(req.error || new Error('No se pudo abrir la base antigua')));
+    req.onerror = () => (created ? resolve(null) : reject(req.error || new Error($t('No se pudo abrir la base antigua'))));
     req.onsuccess = () => {
       const db = req.result;
       const close = () => { try { if (db.close) db.close(); } catch { /* nada */ } };
@@ -43,8 +44,8 @@ export async function readLegacyEntries() {
       const cur = tx.objectStore('visits').openCursor();
       cur.onsuccess = () => { const c = cur.result; if (!c) return; out.push(c.value); c.continue(); };
       tx.oncomplete = () => { close(); resolve(out); };
-      tx.onerror = () => { close(); reject(tx.error || new Error('No se pudo leer la base antigua')); };
-      tx.onabort = () => { close(); reject(tx.error || new Error('Lectura de la base antigua abortada')); };
+      tx.onerror = () => { close(); reject(tx.error || new Error($t('No se pudo leer la base antigua'))); };
+      tx.onabort = () => { close(); reject(tx.error || new Error($t('Lectura de la base antigua abortada'))); };
     };
   });
 }

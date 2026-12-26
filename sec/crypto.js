@@ -7,6 +7,7 @@
 //  - Cada cifrado lleva AAD con el uso ('ih/…/v1' + identificador): lo cifrado para un uso no vale en otro
 //    (un bloque no se puede hacer pasar por otro, ni una envoltura de clave por un bloque, etc.).
 //  - Las claves que no hace falta exportar se importan con extractable = false.
+import { $t } from '../i18n.js';
 
 const subtle = globalThis.crypto.subtle;
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -49,7 +50,7 @@ export function toB64(x) {
   return btoa(s);
 }
 export function fromB64(s) {
-  if (typeof s !== 'string') throw new Error('base64 no válido');
+  if (typeof s !== 'string') throw new Error($t('base64 no válido'));
   if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(s);
   const b = atob(s), u8 = new Uint8Array(b.length);
   for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
@@ -68,22 +69,22 @@ export function sameBytes(a, b) {
 // ---------- AES-256-GCM ----------
 export async function importAes(raw, extractable = false) {
   const r = bytes(raw);
-  if (r.length !== 32) throw new Error('La clave AES debe tener 32 bytes');
+  if (r.length !== 32) throw new Error($t('La clave AES debe tener 32 bytes'));
   return subtle.importKey('raw', r, { name: 'AES-GCM', length: 256 }, extractable, ['encrypt', 'decrypt']);
 }
 
 // Cifra bytes. Devuelve { iv: Uint8Array(12), d: ArrayBuffer } (IndexedDB guarda binarios tal cual).
 export async function seal(key, plain, aad) {
-  if (typeof aad !== 'string' || !aad) throw new Error('Falta la AAD');
+  if (typeof aad !== 'string' || !aad) throw new Error($t('Falta la AAD'));
   const iv = randomBytes(12);
   const d = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: utf8(aad), tagLength: 128 }, key, bytes(plain));
   return { iv, d };
 }
 // Descifra { iv, d }. Si la clave, la AAD o un solo byte no cuadran, WebCrypto lanza OperationError.
 export async function open(key, box, aad) {
-  if (!box || !box.iv || !box.d) throw new Error('Dato cifrado incompleto');
+  if (!box || !box.iv || !box.d) throw new Error($t('Dato cifrado incompleto'));
   const iv = bytes(box.iv);
-  if (iv.length !== 12) throw new Error('IV no válido');
+  if (iv.length !== 12) throw new Error($t('IV no válido'));
   const out = await subtle.decrypt({ name: 'AES-GCM', iv, additionalData: utf8(aad), tagLength: 128 }, key, bytes(box.d));
   return new Uint8Array(out);
 }
@@ -92,7 +93,7 @@ export async function open(key, box, aad) {
 // KEK de la passkey: HKDF-SHA256(salida PRF, salt = prfSalt, info = 'ih/kek-prf/v1').
 export async function kekFromPrf(prfOutput, prfSalt) {
   const ikm = bytes(prfOutput);
-  if (ikm.length < 32) throw new Error('La salida PRF es demasiado corta');
+  if (ikm.length < 32) throw new Error($t('La salida PRF es demasiado corta'));
   const base = await subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey']);
   return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: bytes(prfSalt), info: utf8(HKDF_INFO.kekPrf) },
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -104,11 +105,11 @@ export const normalizePassword = (pw) => String(pw).normalize('NFC');
 
 // KEK de la contraseña de recuperación: PBKDF2-SHA256(contraseña, salt 16 B, iter).
 export async function kekFromPassword(password, kdf) {
-  if (!kdf || kdf.name !== 'PBKDF2-SHA256') throw new Error('Derivación de clave desconocida');
-  if (!Number.isSafeInteger(kdf.iter) || kdf.iter < PBKDF2_MIN) throw new Error('Iteraciones de PBKDF2 insuficientes');
-  if (kdf.iter > PBKDF2_MAX) throw new Error('Iteraciones de PBKDF2 fuera de rango (configuración dañada o manipulada)');
+  if (!kdf || kdf.name !== 'PBKDF2-SHA256') throw new Error($t('Derivación de clave desconocida'));
+  if (!Number.isSafeInteger(kdf.iter) || kdf.iter < PBKDF2_MIN) throw new Error($t('Iteraciones de PBKDF2 insuficientes'));
+  if (kdf.iter > PBKDF2_MAX) throw new Error($t('Iteraciones de PBKDF2 fuera de rango (configuración dañada o manipulada)'));
   const salt = bytes(kdf.salt);
-  if (salt.length < 16) throw new Error('Salt de PBKDF2 demasiado corta');
+  if (salt.length < 16) throw new Error($t('Salt de PBKDF2 demasiado corta'));
   const base = await subtle.importKey('raw', utf8(normalizePassword(password)), 'PBKDF2', false, ['deriveKey']);
   return subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: kdf.iter },
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -190,7 +191,7 @@ export async function eciesSeal(jpubKey, plain) {
 }
 export async function eciesOpen(jprivKey, rec) {
   const e = bytes(rec.e);
-  if (e.length !== 65 || e[0] !== 4) throw new Error('Registro sellado no válido');
+  if (e.length !== 65 || e[0] !== 4) throw new Error($t('Registro sellado no válido'));
   const ephPub = await subtle.importKey('raw', e, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
   const k = await recordKey(jprivKey, ephPub, e);
   return open(k, rec, AAD.journal);

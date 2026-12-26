@@ -1,6 +1,7 @@
 // background.js — service worker
 // v0.10 (F4): solo escribe en la v3 ('ih3'). No importa db.js: abrir la base antigua v2 la volvería a
 // crear vacía, y la migración la borra.
+import { $t } from './i18n.js';
 import { appendJournal, getMeta, readJournal, saveSnapshot, cryptoAlert } from './v3/store.js';
 import { trCode, emptyModel, mergeChromeVisits, applyJournal } from './v3/model.js';
 import { sanitizeUrl } from './v3/sanitize.js';
@@ -49,8 +50,8 @@ async function reportCaptureError(err) {
       chrome.notifications.create({
         type: 'basic',
         iconUrl: 'icons/icon128.png',
-        title: 'Infinite History — no se esta guardando',
-        message: `${state.count} visita(s) sin guardar. Abre la extension para ver el error.`
+        title: $t('Infinite History — no se esta guardando'),
+        message: $t`${state.count} visita(s) sin guardar. Abre la extension para ver el error.`
       }).catch(() => {});
     }
     await chrome.storage.local.set({ [ERR_KEY]: state });
@@ -72,14 +73,14 @@ async function restoreErrorBadge() {
 // pierde nada y nada queda en claro ni sellado para una clave que podría ser de otro.
 const CRYPTO_CODES = new Set(['IH_CRYPTO_MISSING', 'IH_CRYPTO_STALE', 'IH_CRYPTO_TAMPERED', 'IH_JPUB_CHANGED', 'IH_JPUB_UNPINNED']);
 const HOLD_KEY = 'ih.hold';
-const RECOVER = ' Las visitas de mientras se recuperarán de Brave al desbloquear (si es antes de 90 días).';
+const RECOVER = $t(' Las visitas de mientras se recuperarán de Brave al desbloquear (si es antes de 90 días).');
 function captureMessage(err) {
-  if (err && err.code === 'IH_CRYPTO_MISSING') return 'La configuración del cifrado ha desaparecido: posible manipulación. No se guarda nada en claro; abre Seguridad.';
-  if (err && err.code === 'IH_JPUB_CHANGED') return 'La clave pública del diario ha cambiado sin rotar la clave: posible manipulación. No se guarda la visita; abre Seguridad y desbloquea para repararlo.' + RECOVER;
-  if (err && err.code === 'IH_JPUB_UNPINNED') return 'Falta la huella fijada de la clave pública del diario: posible manipulación. No se sella nada hasta desbloquear (se comprueba y se repara).' + RECOVER;
-  if (err && err.code === 'IH_CRYPTO_TAMPERED') return 'La configuración del cifrado ha sido modificada: posible manipulación. Desbloquea para comprobarla y repararla.' + RECOVER;
-  if (err && err.code === 'IH_CRYPTO_STALE') return 'Hay que reactivar el cifrado (configuración de una versión anterior). No se guarda nada en claro; abre Seguridad.';
-  return 'diario v3: ' + (err && err.message ? err.message : err);
+  if (err && err.code === 'IH_CRYPTO_MISSING') return $t('La configuración del cifrado ha desaparecido: posible manipulación. No se guarda nada en claro; abre Seguridad.');
+  if (err && err.code === 'IH_JPUB_CHANGED') return $t('La clave pública del diario ha cambiado sin rotar la clave: posible manipulación. No se guarda la visita; abre Seguridad y desbloquea para repararlo.') + RECOVER;
+  if (err && err.code === 'IH_JPUB_UNPINNED') return $t('Falta la huella fijada de la clave pública del diario: posible manipulación. No se sella nada hasta desbloquear (se comprueba y se repara).') + RECOVER;
+  if (err && err.code === 'IH_CRYPTO_TAMPERED') return $t('La configuración del cifrado ha sido modificada: posible manipulación. Desbloquea para comprobarla y repararla.') + RECOVER;
+  if (err && err.code === 'IH_CRYPTO_STALE') return $t('Hay que reactivar el cifrado (configuración de una versión anterior). No se guarda nada en claro; abre Seguridad.');
+  return $t('diario v3: ') + (err && err.message ? err.message : err);
 }
 async function markHold(t) {
   try {
@@ -207,7 +208,7 @@ async function checkIdleLock() {
   const s = await chrome.storage.session.get([KEY_SLOT, LAST_USE]);
   if (s[KEY_SLOT] === undefined) return;                  // ya está bloqueado
   const last = Number(s[LAST_USE]) || 0;                  // sin marca de uso: se bloquea
-  if (Date.now() - last > AUTOLOCK_IDLE_MS) await lockNow('30 min sin usar');
+  if (Date.now() - last > AUTOLOCK_IDLE_MS) await lockNow($t('30 min sin usar'));
 }
 
 async function ensureAutolockAlarm() {
@@ -223,7 +224,7 @@ chrome.history.onVisited.addListener((result) => { journalVisit(result); });
 
 // Pantalla bloqueada (o sesión del sistema bloqueada): fuera la clave.
 chrome.idle.onStateChanged.addListener((state) => {
-  if (state === 'locked') lockNow('pantalla bloqueada');
+  if (state === 'locked') lockNow($t('pantalla bloqueada'));
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {

@@ -10,13 +10,16 @@
 // calcula sem = scoreAll(vectores, embed(q.semanticText)) · search(idx, q, { sem }).
 // Sin sem, devuelve ya resultados por palabras (se pinta y luego se refina con el significado).
 // El índice se guarda ya hecho en IndexedDB (search/cache.js) para no recalcularlo cada vez que se abre.
+import { $t, LANG } from '../i18n.js';
 import { fold, searchQueryOf } from '../semantic/text.js';
 import { parseDates, dateOk } from './dates.js';
 
 const DAY = 86400000;
 const STOP = new Set(('a al ante con de del desde el en entre la las le lo los me mi mis o para por que se sin su sus un una unos unas y e u ' +
   'sobre donde como cuando cual quien este esta estos estas ese esa eso esto hay era fue muy mas pero porque tambien otro otra ya algo uno tu tus ' +
-  'the of and or to in on for with is my at by').split(' '));
+  'the of and or to in on for with is my at by').split(' ')
+  .concat(LANG === 'es' ? [] : ('a an i we you it that this these those what which where when who how was were did does had have has ' +
+    'from about as be been are not there their our your me some any').split(' ')));
 const SEM_MIN = 0.25;          // por debajo, el significado no aporta
 const SEM_UNTITLED = 0.03;     // las páginas sin título (solo URL) puntúan de más: se les resta esto
 const SEM_TOP_FLOOR = 0.45;   // la mejor nota de significado se toma como mínimo 0,45 al normalizar
@@ -303,13 +306,13 @@ export function sessionsOf(idx, members, dates = null) {
 
 // Ayuda para el botón «?» de la interfaz.
 export const HELP = [
-  ['palabra otra', 'Páginas con todas las palabras (y, por significado, las que hablan de eso).'],
-  ['reservas, aulas', 'Coma: cualquiera de las dos.'],
-  ['+aulas', 'Obligatoria: solo páginas que la contengan, también en la búsqueda por significado.'],
-  ['"reserva de aulas"', 'Frase exacta. Lo que va entre comillas nunca se toma como fecha.'],
-  ['-netflix', 'Excluir.'],
-  ['site:wikipedia.org', 'Solo ese dominio (y sus subdominios).'],
-  ['ayer · la semana pasada · en marzo · hace 2 semanas', 'Fechas en lenguaje natural: salen como filtros que puedes quitar.'],
-  ['el verano pasado · entre marzo y mayo de 2025 · desde 2025', 'Temporadas y rangos.'],
-  ['los lunes · fines de semana · por la noche', 'Días de la semana y horas.'],
+  [$t('palabra otra'), $t('Páginas con todas las palabras (y, por significado, las que hablan de eso).')],
+  [$t('reservas, aulas'), $t('Coma: cualquiera de las dos.')],
+  [$t('+aulas'), $t('Obligatoria: solo páginas que la contengan, también en la búsqueda por significado.')],
+  [$t('"reserva de aulas"'), $t('Frase exacta. Lo que va entre comillas nunca se toma como fecha.')],
+  ['-netflix', $t('Excluir.')],
+  ['site:wikipedia.org', $t('Solo ese dominio (y sus subdominios).')],
+  [$t('ayer · la semana pasada · en marzo · hace 2 semanas'), $t('Fechas en lenguaje natural: salen como filtros que puedes quitar.')],
+  [$t('el verano pasado · entre marzo y mayo de 2025 · desde 2025'), $t('Temporadas y rangos.')],
+  [$t('los lunes · fines de semana · por la noche'), $t('Días de la semana y horas.')],
 ];

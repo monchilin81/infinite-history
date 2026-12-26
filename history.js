@@ -1,6 +1,7 @@
 // history.js — página de las estadísticas (history.html#stats).
 // v0.10: la búsqueda vieja ya no existe (el buscador es search.html) y esta página ya no abre la base
 // antigua v2: las estadísticas leen de la v3 (stats.js). Sin «#stats» se va al buscador.
+import { $t, LOC } from './i18n.js';
 import { renderStatsInto } from './stats.js';
 
 const $ = id => document.getElementById(id);
@@ -38,12 +39,12 @@ function showBanner(kind, msg, opts = {}) {
 async function checkCaptureErrors() {
   const { capture_errors: e } = await chrome.storage.local.get('capture_errors');
   if (!e || !e.count) return;
-  const fmt = (t) => new Date(t).toLocaleString('es-ES');
+  const fmt = (t) => new Date(t).toLocaleString(LOC);
   showBanner('err',
-    `${e.count} visita(s) no se han podido guardar (desde ${fmt(e.first_at)}). Ultimo error (${fmt(e.last_at)}): ${e.last_error}`,
+    $t`${e.count} visita(s) no se han podido guardar (desde ${fmt(e.first_at)}). Ultimo error (${fmt(e.last_at)}): ${e.last_error}`,
     {
       action: {
-        label: 'Marcar como revisado',
+        label: $t('Marcar como revisado'),
         onClick: async () => {
           await chrome.storage.local.remove('capture_errors');
           await chrome.action.setBadgeText({ text: '' });
@@ -54,7 +55,7 @@ async function checkCaptureErrors() {
 
 function init() {
   if (navigator.platform.toLowerCase().includes('win')) els.hotkey.textContent = 'Ctrl+Shift+H';
-  els.sub.textContent = 'Estadísticas';
+  els.sub.textContent = $t('Estadísticas');
   // Pestaña «Historial» -> buscador nuevo; «Stats» es esta.
   document.querySelectorAll('.tab').forEach(t => {
     t.addEventListener('click', () => { if (t.dataset.view === 'history') toSearch(); });

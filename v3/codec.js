@@ -17,6 +17,7 @@
 //     queda «ilegible» (store.js lo retiene sin borrarlo).
 //   - Registros en claro: se devuelven tal cual; store.js decide (tras migrar se apartan a la cuarentena).
 // keys (opcional en encode/decode/open): { dek, jpriv, prev } explícitas en vez de las de la sesión (rotación).
+import { $t } from '../i18n.js';
 import { AAD, seal, open, utf8, fromUtf8, eciesSeal, eciesOpen } from '../sec/crypto.js';
 import { cryptoState, cryptoStateError, getKeys, getWriteKeys, journalPublicKey, journalPolicy } from '../sec/keys.js';
 
@@ -34,7 +35,7 @@ export const CODEC = 'ih-codec-3';
 export const CHUNK_FORMAT = 'aesgcm-v1';
 export const RECORD_FORMAT = 'ecies-v1';
 
-const lockedError = () => Object.assign(new Error('El historial está bloqueado: desbloquéalo para leerlo.'), { code: 'IH_LOCKED' });
+const lockedError = () => Object.assign(new Error($t('El historial está bloqueado: desbloquéalo para leerlo.')), { code: 'IH_LOCKED' });
 
 async function needKeys() {
   const k = await getKeys();
@@ -48,7 +49,7 @@ export const isSealedChunk = (data) => !!(data && typeof data === 'object' && da
 export const isSealedRecord = (raw) => !!(raw && typeof raw === 'object' && raw.c === RECORD_FORMAT);
 
 async function sealChunk(dek, obj, id) {
-  if (typeof id !== 'string' || !id) throw new Error('encodeChunk: falta el id del bloque (AAD)');
+  if (typeof id !== 'string' || !id) throw new Error($t('encodeChunk: falta el id del bloque (AAD)'));
   const box = await seal(dek, utf8(JSON.stringify(obj)), AAD.chunk + id);
   return { c: CHUNK_FORMAT, iv: box.iv, d: box.d };
 }
@@ -70,7 +71,7 @@ async function assertPlainChunkOk(id) {
   const p = await journalPolicy();
   if (p.state === 'none') return;
   if (p.state !== 'ok') throw cryptoStateError(p);
-  if (p.migrated) throw Object.assign(new Error(`Bloque en claro (${id || '?'}) con el cifrado ya activado: se rechaza.`), { code: 'IH_PLAIN_AFTER_MIGRATION' });
+  if (p.migrated) throw Object.assign(new Error($t`Bloque en claro (${id || '?'}) con el cifrado ya activado: se rechaza.`), { code: 'IH_PLAIN_AFTER_MIGRATION' });
 }
 
 export async function decodeChunk(data, id, { keys = null } = {}) {
@@ -78,12 +79,12 @@ export async function decodeChunk(data, id, { keys = null } = {}) {
     await assertPlainChunkOk(id);
     return JSON.parse(data);
   }
-  if (!isSealedChunk(data)) throw new Error(`Formato de bloque desconocido (${id || '?'})`);
-  if (typeof id !== 'string' || !id) throw new Error('decodeChunk: falta el id del bloque (AAD)');
+  if (!isSealedChunk(data)) throw new Error($t`Formato de bloque desconocido (${id || '?'})`);
+  if (typeof id !== 'string' || !id) throw new Error($t('decodeChunk: falta el id del bloque (AAD)'));
   const { dek } = keys || await needKeys();
   let plain;
   try { plain = await open(dek, data, AAD.chunk + id); }
-  catch { throw Object.assign(new Error(`El bloque ${id} no se puede descifrar (clave equivocada, bloque cambiado de sitio o dañado).`), { code: 'IH_BAD_CHUNK' }); }
+  catch { throw Object.assign(new Error($t`El bloque ${id} no se puede descifrar (clave equivocada, bloque cambiado de sitio o dañado).`), { code: 'IH_BAD_CHUNK' }); }
   return JSON.parse(fromUtf8(plain));
 }
 

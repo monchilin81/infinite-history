@@ -1,0 +1,11 @@
+{
+  "description": {
+    "message": "Your Brave history without the 90-day limit. Search it by words, dates or meaning, all on your computer."
+  },
+  "actionTitle": {
+    "message": "Infinite History (full page)"
+  },
+  "openHistory": {
+    "message": "Search your history (popup)"
+  }
+}

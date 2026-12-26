@@ -25,6 +25,7 @@
 //     verifiedAt, verify: { ok, problems, notes, legacy, pages, visits, vectors, at },
 //     passkeyAt, recoveryChangedAt, legacyDeletedAt, localCleanedAt }
 // La meta v1 (v0.10.0, sin el vínculo de la pública) se trata como «hay que reactivar» (sec/keys.js).
+import { $t } from '../i18n.js';
 import {
   openV3, loadModel, saveSnapshot, readJournal, getMeta, compactIfNeeded, quarantineJournal, listQuarantine,
   putCryptoMetaIf, appendJournal,
@@ -57,7 +58,7 @@ const withSnapshotLock = (fn) => {
   const locks = typeof navigator !== 'undefined' && navigator.locks;
   return (locks && typeof locks.request === 'function') ? locks.request('ih3-snapshot', fn) : fn();
 };
-const lockedError = () => Object.assign(new Error('El historial está bloqueado: desbloquéalo primero.'), { code: 'IH_LOCKED' });
+const lockedError = () => Object.assign(new Error($t('El historial está bloqueado: desbloquéalo primero.')), { code: 'IH_LOCKED' });
 
 // ---------- contraseña de recuperación ----------
 // Al menos MIN_PASSWORD caracteres, al menos tres tipos (minúsculas, mayúsculas, números, símbolos), al menos 10
@@ -70,34 +71,34 @@ export function isPassphrase(a) {
   return a.length >= 30 && w.length >= 5 && new Set(w.map((x) => x.toLowerCase())).size >= 5;
 }
 export function passwordProblem(a, b) {
-  if (typeof a !== 'string' || a.length < MIN_PASSWORD) return `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
+  if (typeof a !== 'string' || a.length < MIN_PASSWORD) return $t`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
   const classes = [/\p{Ll}/u, /\p{Lu}/u, /\p{Nd}/u, /[^\p{L}\p{Nd}]/u].filter((r) => r.test(a)).length;
-  if (classes < 3 && !isPassphrase(a)) return 'La contraseña tiene poca variedad: usa al menos tres tipos de caracteres (minúsculas, mayúsculas, números y símbolos), como las que genera un gestor de contraseñas.';
+  if (classes < 3 && !isPassphrase(a)) return $t('La contraseña tiene poca variedad: usa al menos tres tipos de caracteres (minúsculas, mayúsculas, números y símbolos), como las que genera un gestor de contraseñas.');
   const chars = [...a], freq = new Map();
   for (const c of chars) freq.set(c, (freq.get(c) || 0) + 1);
-  if (freq.size < 10 || Math.max(...freq.values()) > chars.length / 4) return 'La contraseña repite demasiado los mismos caracteres: genera una aleatoria con un gestor de contraseñas.';
-  if (a !== b) return 'Las dos contraseñas no coinciden.';
+  if (freq.size < 10 || Math.max(...freq.values()) > chars.length / 4) return $t('La contraseña repite demasiado los mismos caracteres: genera una aleatoria con un gestor de contraseñas.');
+  if (a !== b) return $t('Las dos contraseñas no coinciden.');
   return null;
 }
 // Aviso (no bloquea) de partes fáciles de adivinar.
 export function passwordWarning(a) {
   if (typeof a !== 'string' || !a) return null;
   const why = [];
-  if (/(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwert|asdf|zxcv)/i.test(a)) why.push('secuencias como «1234» o «qwerty»');
-  if (/(password|passw|contrase(ñ|n)a|clave|infinite|historial|brave|admin|secret)/i.test(a)) why.push('palabras como «contraseña» o el nombre de la extensión');
-  if (/(.)\1{3,}/u.test(a)) why.push('un carácter repetido cuatro veces seguidas');
-  if (/(19|20)\d{2}/.test(a) && !isPassphrase(a) && a.length < 24) why.push('un año');
+  if (/(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwert|asdf|zxcv)/i.test(a)) why.push($t('secuencias como «1234» o «qwerty»'));
+  if (/(password|passw|contrase(ñ|n)a|clave|infinite|historial|brave|admin|secret)/i.test(a)) why.push($t('palabras como «contraseña» o el nombre de la extensión'));
+  if (/(.)\1{3,}/u.test(a)) why.push($t('un carácter repetido cuatro veces seguidas'));
+  if (/(19|20)\d{2}/.test(a) && !isPassphrase(a) && a.length < 24) why.push($t('un año'));
   const w = passphraseWords(a).map((x) => x.toLowerCase());
-  if (w.length >= 3 && new Set(w).size < w.length) why.push('palabras repetidas');
-  return why.length ? `Ojo: tiene partes fáciles de adivinar (${why.join(', ')}). Mejor genera una al azar con un gestor de contraseñas.` : null;
+  if (w.length >= 3 && new Set(w).size < w.length) why.push($t('palabras repetidas'));
+  return why.length ? $t`Ojo: tiene partes fáciles de adivinar (${why.join(', ')}). Mejor genera una al azar con un gestor de contraseñas.` : null;
 }
 
 // ---------- passkey ----------
 export async function createPasskey() {
-  if (!globalThis.navigator || !navigator.credentials || !navigator.credentials.create) throw new Error('Este navegador no permite crear passkeys aquí.');
+  if (!globalThis.navigator || !navigator.credentials || !navigator.credentials.create) throw new Error($t('Este navegador no permite crear passkeys aquí.'));
   const cred = await navigator.credentials.create({ publicKey: {
     rp: { name: 'Infinite History' },                                // rp.id por defecto: el origen de la extensión
-    user: { id: randomBytes(16), name: 'infinite-history', displayName: 'Infinite History (historial cifrado)' },
+    user: { id: randomBytes(16), name: 'infinite-history', displayName: $t('Infinite History (historial cifrado)') },
     challenge: randomBytes(32),
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
@@ -114,8 +115,8 @@ export async function confirmPrf(credId, prfSalt) {
   const b = await passkeyPrf(credId, prfSalt);
   const same = sameBytes(a, b);
   b.fill(0);
-  if (!same) { a.fill(0); throw new Error('La passkey no ha dado la misma clave las dos veces: no se puede usar para cifrar.'); }
-  if (a.length < 32) throw new Error('La passkey da una clave demasiado corta.');
+  if (!same) { a.fill(0); throw new Error($t('La passkey no ha dado la misma clave las dos veces: no se puede usar para cifrar.')); }
+  if (a.length < 32) throw new Error($t('La passkey da una clave demasiado corta.'));
   return a;
 }
 
@@ -124,7 +125,7 @@ async function wrapPrfFor(dekRaw, prfOutput, prfSalt) {
   return seal(await kekFromPrf(prfOutput, prfSalt), dekRaw, AAD.wrapPrf);
 }
 async function wrapRecFor(dekRaw, password, iter) {
-  if (!Number.isSafeInteger(iter) || iter < PBKDF2_MIN || iter > PBKDF2_MAX) throw new Error('Iteraciones de PBKDF2 fuera de rango');
+  if (!Number.isSafeInteger(iter) || iter < PBKDF2_MIN || iter > PBKDF2_MAX) throw new Error($t('Iteraciones de PBKDF2 fuera de rango'));
   const kdf = { name: 'PBKDF2-SHA256', iter, salt: randomBytes(16) };
   return { kdf, wrapRec: await seal(await kekFromPassword(password, kdf), dekRaw, AAD.wrapRec) };
 }
@@ -151,10 +152,10 @@ export async function createCryptoMeta({ password, credId, prfOutput, prfSalt, i
   };
   const a = await open(await kekFromPrf(prfOutput, prfSalt), meta.wrapPrf, AAD.wrapPrf);
   const b = await open(await kekFromPassword(password, kdf), meta.wrapRec, AAD.wrapRec);
-  if (!sameBytes(a, dekRaw) || !sameBytes(b, dekRaw)) throw new Error('Comprobación de las claves fallida: no se ha guardado nada.');
+  if (!sameBytes(a, dekRaw) || !sameBytes(b, dekRaw)) throw new Error($t('Comprobación de las claves fallida: no se ha guardado nada.'));
   a.fill(0); b.fill(0);
   const back = await openJournalKeys(new Uint8Array(dekRaw), meta);
-  if (!sameBytes(back.pkcs8, pkcs8) || back.reasons.length || Object.keys(back.fix).length) throw new Error('Comprobación de las claves del diario fallida: no se ha guardado nada.');
+  if (!sameBytes(back.pkcs8, pkcs8) || back.reasons.length || Object.keys(back.fix).length) throw new Error($t('Comprobación de las claves del diario fallida: no se ha guardado nada.'));
   back.pkcs8.fill(0);
   return { meta, dekRaw, pkcs8 };
 }
@@ -172,7 +173,7 @@ export async function storeNewCryptoMeta(meta) {
   g.onsuccess = () => { if (g.result) { exists = true; tx.abort(); return; } ms.put(meta); };
   await new Promise((res, rej) => {
     tx.oncomplete = () => res();
-    tx.onabort = () => rej(exists ? new Error('El cifrado ya estaba configurado (¿en otra pestaña?). No se ha tocado nada.') : (tx.error || new Error('Transacción abortada')));
+    tx.onabort = () => rej(exists ? new Error($t('El cifrado ya estaba configurado (¿en otra pestaña?). No se ha tocado nada.')) : (tx.error || new Error($t('Transacción abortada'))));
     tx.onerror = () => {};
   });
   const local = localArea();
@@ -192,20 +193,20 @@ async function updateCryptoMeta(id, fn) {
 
 async function assertDek(dekRaw, meta) {
   const dek = await importAes(dekRaw, false);
-  if (!(await openCheck(dek, meta))) throw new Error('La clave no corresponde a este historial.');
+  if (!(await openCheck(dek, meta))) throw new Error($t('La clave no corresponde a este historial.'));
   return dek;
 }
 
 // Nueva contraseña de recuperación (re-envuelve la misma DEK). dekRaw: obtenida con Touch ID o con la contraseña actual.
 export async function changeRecoveryPassword(dekRaw, newPassword, iter) {
   const meta = await getCryptoMeta({ fresh: true });
-  if (!isConfigured(meta)) throw new Error('El cifrado no está activado.');
+  if (!isConfigured(meta)) throw new Error($t('El cifrado no está activado.'));
   const prob = passwordProblem(newPassword, newPassword);
   if (prob) throw new Error(prob);
   await assertDek(dekRaw, meta);
   const { kdf, wrapRec } = await wrapRecFor(dekRaw, newPassword, iter);
   const back = await open(await kekFromPassword(newPassword, kdf), wrapRec, AAD.wrapRec);
-  if (!sameBytes(back, dekRaw)) throw new Error('Comprobación fallida: no se ha cambiado nada.');
+  if (!sameBytes(back, dekRaw)) throw new Error($t('Comprobación fallida: no se ha cambiado nada.'));
   back.fill(0);
   return updateCryptoMeta(ident(meta), (cur) => ({ ...cur, kdf, wrapRec, recoveryChangedAt: Date.now() }));
 }
@@ -213,18 +214,18 @@ export async function changeRecoveryPassword(dekRaw, newPassword, iter) {
 // Sustituye la passkey (p. ej. tras recuperar con la contraseña). prfOutput: de confirmPrf con la passkey nueva.
 export async function replacePasskey(dekRaw, credId, prfOutput, prfSalt) {
   const meta = await getCryptoMeta({ fresh: true });
-  if (!isConfigured(meta)) throw new Error('El cifrado no está activado.');
+  if (!isConfigured(meta)) throw new Error($t('El cifrado no está activado.'));
   await assertDek(dekRaw, meta);
   const wrapPrf = await wrapPrfFor(dekRaw, prfOutput, prfSalt);
   const back = await open(await kekFromPrf(prfOutput, prfSalt), wrapPrf, AAD.wrapPrf);
-  if (!sameBytes(back, dekRaw)) throw new Error('Comprobación fallida: no se ha cambiado nada.');
+  if (!sameBytes(back, dekRaw)) throw new Error($t('Comprobación fallida: no se ha cambiado nada.'));
   back.fill(0);
   return updateCryptoMeta(ident(meta), (cur) => ({ ...cur, credId: new Uint8Array(credId), prfSalt: new Uint8Array(prfSalt), wrapPrf, passkeyAt: Date.now() }));
 }
 
 export async function markCryptoMeta(fields) {
   const meta = await getCryptoMeta({ fresh: true });
-  if (!meta) throw new Error('El cifrado no está activado.');
+  if (!meta) throw new Error($t('El cifrado no está activado.'));
   return updateCryptoMeta(ident(meta), (cur) => ({ ...cur, ...fields }));
 }
 
@@ -248,53 +249,53 @@ const vecPrint = async (idx) => ({ count: idx.count, hash: await sha256hex(new U
 // la última clave del diario integrada (jUpTo). Si algo falla, no cambia nada.
 // Si no hay instantánea v3 pero sí base v2, se construye aquí desde la v2 y el diario (sin el relleno de Brave).
 export async function migrateToEncrypted({ sanitizeUrl = defaultSanitize, onProgress = () => {} } = {}) {
-  if (typeof sanitizeUrl !== 'function') throw new Error('Falta sanitizeUrl');
+  if (typeof sanitizeUrl !== 'function') throw new Error($t('Falta sanitizeUrl'));
   return withSnapshotLock(async () => {
     const cm = await getCryptoMeta({ fresh: true });
-    if (!isConfigured(cm)) throw cm ? cryptoStateError({ state: 'stale' }) : new Error('Primero hay que crear las claves.');
-    if (isMigrated(cm)) throw new Error('El historial ya está cifrado.');
+    if (!isConfigured(cm)) throw cm ? cryptoStateError({ state: 'stale' }) : new Error($t('Primero hay que crear las claves.'));
+    if (isMigrated(cm)) throw new Error($t('El historial ya está cifrado.'));
     const keys = await getKeys();
     if (!keys) throw lockedError();
     const auth = await openCheck(keys.dek, cm);
-    if (!auth) throw new Error('La clave de la sesión no abre esta configuración.');
-    if (auth.migratedAt) throw new Error('El historial ya está cifrado (según el valor de comprobación).');
+    if (!auth) throw new Error($t('La clave de la sesión no abre esta configuración.'));
+    if (auth.migratedAt) throw new Error($t('El historial ya está cifrado (según el valor de comprobación).'));
 
-    onProgress('Leyendo el historial…');
+    onProgress($t('Leyendo el historial…'));
     const L = await loadModel();
-    onProgress('Leyendo la base antigua (v2), si existe…');
+    onProgress($t('Leyendo la base antigua (v2), si existe…'));
     const legacy = await readLegacyEntries();
     let model, meta = L.meta, upTo;
     if (L.model) {
-      if (L.skipped) throw new Error(`Hay ${L.skipped} registro(s) del diario que no se pueden leer: no se cifra nada.`);
+      if (L.skipped) throw new Error($t`Hay ${L.skipped} registro(s) del diario que no se pueden leer: no se cifra nada.`);
       model = L.model; upTo = L.upTo;
     } else {
-      if (!legacy) throw new Error('No hay base v3 ni base antigua v2 que cifrar. Espera a que la extensión cree la v3 (o reinicia Brave) y vuelve a intentarlo.');
+      if (!legacy) throw new Error($t('No hay base v3 ni base antigua v2 que cifrar. Espera a que la extensión cree la v3 (o reinicia Brave) y vuelve a intentarlo.'));
       const j = await readJournal(0);
-      if (j.skipped) throw new Error(`Hay ${j.skipped} registro(s) del diario que no se pueden leer: no se cifra nada.`);
+      if (j.skipped) throw new Error($t`Hay ${j.skipped} registro(s) del diario que no se pueden leer: no se cifra nada.`);
       model = emptyModel();
       upTo = j.length ? j.upTo : 0;
       model._journal = j;
     }
     const original = await modelPrint(model);
 
-    onProgress('Leyendo el índice de significado…');
+    onProgress($t('Leyendo el índice de significado…'));
     const idx = await loadIndex(model.pages);              // con el orden ANTIGUO: descarta lo desalineado
     const vecs = await vecPrint(idx);
 
     // Base v2: se fusiona lo que le falte a la v3 (por la dirección ORIGINAL; las páginas nuevas al final).
     let merged = { exists: !!legacy, entries: legacy ? legacy.length : 0, pagesAdded: 0, visitsAdded: 0 };
     if (legacy && legacy.length) {
-      onProgress('Fusionando la base antigua (v2)…');
+      onProgress($t('Fusionando la base antigua (v2)…'));
       const r = mergeLegacyInto(model, legacy);
       merged = { ...merged, pagesAdded: r.pagesAdded, visitsAdded: r.visitsAdded };
     }
     if (model._journal) { applyJournal(model, model._journal.map((r) => r.rec)); delete model._journal; }
 
-    onProgress('Quitando de las direcciones los datos de inicio de sesión…');
+    onProgress($t('Quitando de las direcciones los datos de inicio de sesión…'));
     let changed = 0;
     for (const p of model.pages) {
       const u = sanitizeUrl(p.url);
-      if (typeof u !== 'string' || !u) throw new Error('sanitizeUrl ha devuelto una dirección vacía: no se cifra nada.');
+      if (typeof u !== 'string' || !u) throw new Error($t('sanitizeUrl ha devuelto una dirección vacía: no se cifra nada.'));
       if (u !== p.url) { p.url = u; changed++; }
     }
     // Ninguna página se quita ni se reordena (los vectores van por índice); si dos quedan iguales, se quedan las dos.
@@ -307,10 +308,10 @@ export async function migrateToEncrypted({ sanitizeUrl = defaultSanitize, onProg
     // Comprobación previa: con la v2 fusionada no puede faltar nada de ella.
     if (legacy) {
       const cmp = compareLegacy(legacy, model, sanitizeUrl);
-      if (!cmp.ok) throw new Error(`Tras fusionar la base antigua siguen faltando ${cmp.missingUrls} direcciones y ${cmp.missingTs} visitas: no se cifra nada.`);
+      if (!cmp.ok) throw new Error($t`Tras fusionar la base antigua siguen faltando ${cmp.missingUrls} direcciones y ${cmp.missingTs} visitas: no se cifra nada.`);
     }
 
-    onProgress('Cifrando…');
+    onProgress($t('Cifrando…'));
     const now = Date.now();
     const hash = await jpubHash(cm.jpub);
     const emb = idx.count ? await indexRecs(idx, 0, model.pages) : null;    // prints con las URL nuevas
@@ -353,53 +354,53 @@ export async function runFullCheck({ res = null, sanitize = null, onProgress = (
   sanitize = sanitize || (res && res.sanitizeUrl) || defaultSanitize;
   const problems = [], notes = [];
   const cm = await getCryptoMeta({ fresh: true });
-  if (!isConfigured(cm)) throw cm ? cryptoStateError({ state: 'stale' }) : new Error('El cifrado no está activado.');
+  if (!isConfigured(cm)) throw cm ? cryptoStateError({ state: 'stale' }) : new Error($t('El cifrado no está activado.'));
   if (!(await isUnlocked())) throw lockedError();
   const auth = await authState();
-  if (!isMigrated(cm) || !auth || !auth.migratedAt) problems.push('La configuración no marca el historial como cifrado.');
+  if (!isMigrated(cm) || !auth || !auth.migratedAt) problems.push($t('La configuración no marca el historial como cifrado.'));
   const snap = await getMeta('snapshot');
-  if (res && (!snap || snap.gen !== res.gen)) problems.push('La instantánea no es la que se acaba de guardar.');
-  onProgress('Apartando a la cuarentena lo que no se debe integrar…');
+  if (res && (!snap || snap.gen !== res.gen)) problems.push($t('La instantánea no es la que se acaba de guardar.'));
+  onProgress($t('Apartando a la cuarentena lo que no se debe integrar…'));
   const q = await quarantineJournal();
-  if (q.moved) notes.push(`${q.moved} registro(s) del diario apartados a la cuarentena.`);
+  if (q.moved) notes.push($t`${q.moved} registro(s) del diario apartados a la cuarentena.`);
 
-  onProgress('Leyendo y descifrando todo…');
+  onProgress($t('Leyendo y descifrando todo…'));
   let full = null, pages = 0, visits = 0, vectors = 0;
-  try { full = await loadModel(); } catch (e) { problems.push('No se puede cargar el historial: ' + (e && e.message ? e.message : e)); }
+  try { full = await loadModel(); } catch (e) { problems.push($t('No se puede cargar el historial: ') + (e && e.message ? e.message : e)); }
   if (full && full.model) {
     pages = full.model.pages.length; visits = full.model.visits.length;
     if (res) {
       const r = await loadModel({ maxKey: res.journalUpTo });   // solo la instantánea (el diario anterior ya está dentro)
       const got = await modelPrint(r.model);
-      if (got.pages !== res.expected.pages) problems.push(`Páginas: ${got.pages} en vez de ${res.expected.pages}.`);
-      if (got.visits !== res.expected.visits) problems.push(`Visitas: ${got.visits} en vez de ${res.expected.visits}.`);
-      if (got.hash !== res.expected.hash) problems.push('Las páginas o las visitas descifradas no coinciden con las de antes.');
+      if (got.pages !== res.expected.pages) problems.push($t`Páginas: ${got.pages} en vez de ${res.expected.pages}.`);
+      if (got.visits !== res.expected.visits) problems.push($t`Visitas: ${got.visits} en vez de ${res.expected.visits}.`);
+      if (got.hash !== res.expected.hash) problems.push($t('Las páginas o las visitas descifradas no coinciden con las de antes.'));
     }
     try {
       const idx = await loadIndex(full.model.pages);
       vectors = idx.count;
-      if (idx.realigned) problems.push(`Índice de significado: ${idx.realigned} vectores no cuadran con el orden de páginas.`);
+      if (idx.realigned) problems.push($t`Índice de significado: ${idx.realigned} vectores no cuadran con el orden de páginas.`);
       if (res) {
         const v = await vecPrint(idx);
-        if (v.count !== res.vectors.count || v.hash !== res.vectors.hash) problems.push('El índice de significado descifrado no coincide con el de antes.');
+        if (v.count !== res.vectors.count || v.hash !== res.vectors.hash) problems.push($t('El índice de significado descifrado no coincide con el de antes.'));
       }
-    } catch (e) { problems.push('Índice de significado: ' + (e && e.message ? e.message : e)); }
-  } else if (full) problems.push('No hay instantánea v3.');
+    } catch (e) { problems.push($t('Índice de significado: ') + (e && e.message ? e.message : e)); }
+  } else if (full) problems.push($t('No hay instantánea v3.'));
   const j = await readJournal(0);
-  if (j.skipped) (res ? problems : notes).push(`${j.skipped} registro(s) del diario no se pueden abrir (esperan; con la extensión desbloqueada pasan a la cuarentena a los 7 días).`);
+  if (j.skipped) (res ? problems : notes).push($t`${j.skipped} registro(s) del diario no se pueden abrir (esperan; con la extensión desbloqueada pasan a la cuarentena a los 7 días).`);
   const scan = await scanStored();
-  if (scan.plainChunks.length) problems.push(`Quedan ${scan.plainChunks.length} bloque(s) sin cifrar.`);
-  if (scan.plainJournal.length) problems.push(`Quedan ${scan.plainJournal.length} registro(s) del diario sin cifrar.`);
-  if (res && scan.metas.includes('sidx')) problems.push('La caché de búsqueda antigua no se ha borrado.');
+  if (scan.plainChunks.length) problems.push($t`Quedan ${scan.plainChunks.length} bloque(s) sin cifrar.`);
+  if (scan.plainJournal.length) problems.push($t`Quedan ${scan.plainJournal.length} registro(s) del diario sin cifrar.`);
+  if (res && scan.metas.includes('sidx')) problems.push($t('La caché de búsqueda antigua no se ha borrado.'));
 
-  onProgress('Comparando con la base antigua (v2), si existe…');
+  onProgress($t('Comparando con la base antigua (v2), si existe…'));
   let legacy = { exists: false };
   const entries = await readLegacyEntries();
   if (entries) {
     if (full && full.model) {
       const c = compareLegacy(entries, full.model, sanitize);
       legacy = { exists: true, ...c };
-      if (!c.ok) problems.push(`Faltan en la v3 cosas de la base antigua: ${c.missingUrls} direcciones, ${c.missingTs} visitas, ${c.lowN} páginas con menos visitas.`);
+      if (!c.ok) problems.push($t`Faltan en la v3 cosas de la base antigua: ${c.missingUrls} direcciones, ${c.missingTs} visitas, ${c.lowN} páginas con menos visitas.`);
     } else legacy = { exists: true, ok: false };
   }
   const at = Date.now();
@@ -417,15 +418,15 @@ export const verifyEncrypted = (res, opts = {}) => runFullCheck({ ...opts, res }
 // abrir (ni a crear) y resumePendingCleanup() termina el trabajo aunque se cierre la pestaña.
 export async function deleteLegacyDb(onBlocked = () => {}, { sanitize = defaultSanitize } = {}) {
   const cm = await getCryptoMeta({ fresh: true });
-  if (!isConfigured(cm) || !isMigrated(cm)) throw new Error('Primero hay que cifrar el historial.');
+  if (!isConfigured(cm) || !isMigrated(cm)) throw new Error($t('Primero hay que cifrar el historial.'));
   if (!(cm.verifiedAt > cm.migratedAt) || !cm.verify || !cm.verify.ok)
-    throw Object.assign(new Error('Antes de borrar la base antigua tiene que salir bien la comprobación («Repetir comprobación»).'), { code: 'IH_NOT_VERIFIED' });
+    throw Object.assign(new Error($t('Antes de borrar la base antigua tiene que salir bien la comprobación («Repetir comprobación»).')), { code: 'IH_NOT_VERIFIED' });
   const entries = await readLegacyEntries();
   if (entries) {
     const { model } = await loadModel();
-    if (!model) throw new Error('No hay instantánea v3: no se borra nada.');
+    if (!model) throw new Error($t('No hay instantánea v3: no se borra nada.'));
     const c = compareLegacy(entries, model, sanitize);
-    if (!c.ok) throw Object.assign(new Error(`No se borra: faltan en la v3 ${c.missingUrls} direcciones y ${c.missingTs} visitas de la base antigua.`), { code: 'IH_LEGACY_MISSING' });
+    if (!c.ok) throw Object.assign(new Error($t`No se borra: faltan en la v3 ${c.missingUrls} direcciones y ${c.missingTs} visitas de la base antigua.`), { code: 'IH_LEGACY_MISSING' });
   }
   const local = localArea();
   if (local) await local.set({ [LEGACY_RETIRED_KEY]: Date.now() });
@@ -433,7 +434,7 @@ export async function deleteLegacyDb(onBlocked = () => {}, { sanitize = defaultS
     const req = indexedDB.deleteDatabase(LEGACY_DB);
     req.onblocked = () => onBlocked();
     req.onsuccess = () => resolve(true);
-    req.onerror = () => reject(req.error || new Error('No se pudo borrar la base antigua'));
+    req.onerror = () => reject(req.error || new Error($t('No se pudo borrar la base antigua')));
   });
 }
 
@@ -512,21 +513,21 @@ export async function rotateKeys({ oldDekRaw, prfOutput = null, password, iter, 
   if (prob) throw new Error(prob);
   return withSnapshotLock(async () => {
     const cm = await getCryptoMeta({ fresh: true });
-    if (!isConfigured(cm)) throw cm ? cryptoStateError({ state: 'stale' }) : new Error('El cifrado no está activado.');
-    if (!isMigrated(cm)) throw new Error('Primero hay que cifrar el historial.');
+    if (!isConfigured(cm)) throw cm ? cryptoStateError({ state: 'stale' }) : new Error($t('El cifrado no está activado.'));
+    if (!isMigrated(cm)) throw new Error($t('Primero hay que cifrar el historial.'));
     const oldDek = await assertDek(oldDekRaw, cm);
     const keys = await getKeys();
     if (!keys) throw lockedError();
     const auth = await openCheck(keys.dek, cm);
-    if (!auth) throw new Error('La clave de la sesión no es la de esta configuración: bloquea y vuelve a desbloquear.');
+    if (!auth) throw new Error($t('La clave de la sesión no es la de esta configuración: bloquea y vuelve a desbloquear.'));
     const oldHash = await jpubHash(cm.jpub);
 
-    await onProgress('Integrando el diario y leyendo todo con la clave actual…');
+    await onProgress($t('Integrando el diario y leyendo todo con la clave actual…'));
     const L = await loadModel();
-    if (!L.model) throw new Error('No hay instantánea v3.');
+    if (!L.model) throw new Error($t('No hay instantánea v3.'));
     // v0.10.2 (N5): no se rota si hay registros del diario que no se pueden abrir (o que solo abriría una clave
     // anterior que esta rotación descartaría): tras rotar podrían quedarse ilegibles para siempre.
-    if (L.skipped) throw Object.assign(new Error(`Hay ${L.skipped} visita(s) del diario que no se pueden abrir: no se rota la clave, porque después podrían no abrirse nunca. Espera a que pasen a la cuarentena (7 días con el historial desbloqueado) o a que se puedan integrar, y vuelve a intentarlo.`), { code: 'IH_ROTATE_BLOCKED' });
+    if (L.skipped) throw Object.assign(new Error($t`Hay ${L.skipped} visita(s) del diario que no se pueden abrir: no se rota la clave, porque después podrían no abrirse nunca. Espera a que pasen a la cuarentena (7 días con el historial desbloqueado) o a que se puedan integrar, y vuelve a intentarlo.`), { code: 'IH_ROTATE_BLOCKED' });
     const discard = (cm.jprivPrev || []).slice(2);
     if (discard.length) {
       const dropKeys = [];
@@ -536,7 +537,7 @@ export async function rotateKeys({ oldDekRaw, prfOutput = null, password, iter, 
       const sealed = [...(await rawJournal()).filter(isSealedRecord), ...(await listQuarantine()).filter((e) => e.raw).map((e) => e.raw)];
       for (const raw of sealed) {
         if (!(await opensWith(keep, raw)) && await opensWith(dropKeys, raw))
-          throw Object.assign(new Error('Quedan visitas (en el diario o en la cuarentena) que solo se abren con una clave de hace tres rotaciones, que esta rotación descartaría: no se rota. Abre la página completa para integrarlas y vuelve a intentarlo.'), { code: 'IH_ROTATE_BLOCKED' });
+          throw Object.assign(new Error($t('Quedan visitas (en el diario o en la cuarentena) que solo se abren con una clave de hace tres rotaciones, que esta rotación descartaría: no se rota. Abre la página completa para integrarlas y vuelve a intentarlo.')), { code: 'IH_ROTATE_BLOCKED' });
       }
     }
     const idx = await loadIndex(L.model.pages);
@@ -546,13 +547,13 @@ export async function rotateKeys({ oldDekRaw, prfOutput = null, password, iter, 
     const before = await modelPrint(L.model);
     const vecBefore = await vecPrint(idx);
 
-    await onProgress('Generando las claves nuevas…');
+    await onProgress($t('Generando las claves nuevas…'));
     const newDekRaw = randomBytes(32);
     const newDek = await importAes(newDekRaw, false);
     const { pub, pkcs8 } = await newJournalKeys();
     const hash = await jpubHash(pub);
     const oldPkcs8 = await open(oldDek, cm.jprivEnc, AAD.jprivBound + oldHash);
-    if (!(await journalPairMatches(oldPkcs8, cm.jpub))) throw new Error('La clave del diario actual no cuadra: no se rota nada.');
+    if (!(await journalPairMatches(oldPkcs8, cm.jpub))) throw new Error($t('La clave del diario actual no cuadra: no se rota nada.'));
     const prevPkcs8 = [oldPkcs8];
     const jprivPrev = [{ jpub: new Uint8Array(cm.jpub), enc: await seal(newDek, oldPkcs8, AAD.jprivPrev + oldHash) }];
     for (const e of (cm.jprivPrev || []).slice(0, 2)) {          // como mucho tres privadas anteriores
@@ -568,18 +569,18 @@ export async function rotateKeys({ oldDekRaw, prfOutput = null, password, iter, 
     else { newCm.wrapPrf = null; newCm.credId = null; newCm.passkeyAt = null; }
     // Comprobación de las envolturas y de las claves nuevas antes de guardar nada.
     const b = await open(await kekFromPassword(password, kdf), wrapRec, AAD.wrapRec);
-    if (!sameBytes(b, newDekRaw)) throw new Error('Comprobación de la contraseña fallida: no se rota nada.');
+    if (!sameBytes(b, newDekRaw)) throw new Error($t('Comprobación de la contraseña fallida: no se rota nada.'));
     b.fill(0);
     if (newCm.wrapPrf) {
       const a = await open(await kekFromPrf(prfOutput, cm.prfSalt), newCm.wrapPrf, AAD.wrapPrf);
-      if (!sameBytes(a, newDekRaw)) throw new Error('Comprobación de la passkey fallida: no se rota nada.');
+      if (!sameBytes(a, newDekRaw)) throw new Error($t('Comprobación de la passkey fallida: no se rota nada.'));
       a.fill(0);
     }
     const chk = await openJournalKeys(new Uint8Array(newDekRaw), newCm);
-    if (!sameBytes(chk.pkcs8, pkcs8) || chk.prev.length !== prevPkcs8.length || chk.reasons.length || Object.keys(chk.fix).length) throw new Error('Comprobación de las claves nuevas fallida: no se rota nada.');
+    if (!sameBytes(chk.pkcs8, pkcs8) || chk.prev.length !== prevPkcs8.length || chk.reasons.length || Object.keys(chk.fix).length) throw new Error($t('Comprobación de las claves nuevas fallida: no se rota nada.'));
     chk.pkcs8.fill(0); for (const p of chk.prev) p.fill(0);
 
-    await onProgress('Recifrando todo con la clave nueva…');
+    await onProgress($t('Recifrando todo con la clave nueva…'));
     const nk = { dek: newDek };
     const emb = idx.count ? await indexRecs(idx, 0, L.model.pages, { keys: nk }) : null;
     const qMetas = [];
@@ -619,20 +620,20 @@ export async function rotateKeys({ oldDekRaw, prfOutput = null, password, iter, 
     try { await getCryptoMeta({ fresh: true }); } catch { /* se vuelve a leer después */ }
     try { await adoptKeys(newDekRaw, pkcs8, null, { prev: prevPkcs8, keyGen: newCm.keyGen }); }
     catch (e) {
-      result.pending.push('dejar desbloqueadas las claves nuevas (' + (e && e.message ? e.message : e) + ')');
+      result.pending.push($t('dejar desbloqueadas las claves nuevas (') + (e && e.message ? e.message : e) + ')');
       try { await lock(); } catch { /* sin sesión: igualmente bloqueado en memoria */ }
       newDekRaw.fill(0); pkcs8.fill(0); for (const p of prevPkcs8) p.fill(0);
     }
-    try { await setPin({ h: hash }); } catch (e) { result.pending.push('fijar la huella de la clave pública nueva'); }
+    try { await setPin({ h: hash }); } catch (e) { result.pending.push($t('fijar la huella de la clave pública nueva')); }
     if (!result.pending.length) {
-      await onProgress('Integrando las visitas guardadas durante la rotación…');
+      await onProgress($t('Integrando las visitas guardadas durante la rotación…'));
       try { result.compacted = await compactIfNeeded({ force: true, locked: true }); }
-      catch (e) { result.pending.push('integrar las visitas selladas durante la rotación (se hará al abrir el buscador)'); }
+      catch (e) { result.pending.push($t('integrar las visitas selladas durante la rotación (se hará al abrir el buscador)')); }
     }
     if (result.pending.length) {
-      throw Object.assign(new Error('La rotación SÍ se ha hecho: la contraseña de recuperación válida es la que acabas de escribir' +
-        (result.passkeyKept ? '' : ' y Touch ID ya no sirve hasta que lo registres de nuevo') +
-        '. Falta: ' + result.pending.join('; ') + '. Bloquea y desbloquea con la contraseña nueva para terminar.'), { code: 'IH_ROTATED_PARTIAL', result });
+      throw Object.assign(new Error($t('La rotación SÍ se ha hecho: la contraseña de recuperación válida es la que acabas de escribir') +
+        (result.passkeyKept ? '' : $t(' y Touch ID ya no sirve hasta que lo registres de nuevo')) +
+        $t('. Falta: ') + result.pending.join('; ') + $t('. Bloquea y desbloquea con la contraseña nueva para terminar.')), { code: 'IH_ROTATED_PARTIAL', result });
     }
     return result;
   });
@@ -652,15 +653,15 @@ async function rawJournal() {
 // en el diario ningún registro que solo se abra con ellas.
 export async function retirePrevKeys({ now = Date.now(), minAgeMs = DAY } = {}) {
   const cm = await getCryptoMeta({ fresh: true });
-  if (!isConfigured(cm) || !(cm.jprivPrev || []).length) return { retired: false, reason: 'no hay claves anteriores' };
-  if (now - (cm.rotatedAt || 0) < minAgeMs) return { retired: false, reason: 'rotación reciente' };
+  if (!isConfigured(cm) || !(cm.jprivPrev || []).length) return { retired: false, reason: $t('no hay claves anteriores') };
+  if (now - (cm.rotatedAt || 0) < minAgeMs) return { retired: false, reason: $t('rotación reciente') };
   const keys = await getKeys();
-  if (!keys) return { retired: false, reason: 'bloqueado' };
+  if (!keys) return { retired: false, reason: $t('bloqueado') };
   const rows = await rawJournal();
   for (const raw of rows) {
     if (!isSealedRecord(raw)) continue;
     try { await openRecord(raw, { keys: { jpriv: keys.jpriv, prev: [] } }); continue; } catch { /* ¿con una anterior? */ }
-    try { await openRecord(raw, { keys: { jpriv: keys.prev[0] || keys.jpriv, prev: keys.prev.slice(1) } }); return { retired: false, reason: 'quedan registros sellados con la clave anterior' }; }
+    try { await openRecord(raw, { keys: { jpriv: keys.prev[0] || keys.jpriv, prev: keys.prev.slice(1) } }); return { retired: false, reason: $t('quedan registros sellados con la clave anterior') }; }
     catch { /* ilegible con todas: no la necesita */ }
   }
   await updateCryptoMeta(ident(cm), (cur) => { const o = { ...cur }; delete o.jprivPrev; return o; });
@@ -674,24 +675,24 @@ export async function retirePrevKeys({ now = Date.now(), minAgeMs = DAY } = {}) 
 // Solo se permite si falta la configuración ('missing') o es de la versión antigua ('stale'). Con una
 // configuración v2 ('ok') solo si la contraseña de recuperación (dekRaw) prueba que la configuración no se puede
 // abrir ni reparar (IH_TAMPERED). Con 'tampered' (v = 1 con campos v2) NUNCA: se repara al desbloquear (N6).
-export const RESET_PHRASE = 'BORRAR MI HISTORIAL CIFRADO';
+export const RESET_PHRASE = $t('BORRAR MI HISTORIAL CIFRADO');
 export async function startFromScratch(phrase, { dekRaw = null } = {}) {
-  if (phrase !== RESET_PHRASE) throw new Error(`Para empezar de cero escribe exactamente: ${RESET_PHRASE}`);
+  if (phrase !== RESET_PHRASE) throw new Error($t`Para empezar de cero escribe exactamente: ${RESET_PHRASE}`);
   const st = await cryptoState({ fresh: true });
-  if (st.state === 'none') throw new Error('No hay nada cifrado que borrar.');
-  if (st.state === 'tampered') throw Object.assign(new Error('La configuración del cifrado ha sido modificada, pero se puede comprobar y reparar: desbloquea con Touch ID o con la contraseña de recuperación. No se borra nada.'), { code: 'IH_REPAIRABLE' });
+  if (st.state === 'none') throw new Error($t('No hay nada cifrado que borrar.'));
+  if (st.state === 'tampered') throw Object.assign(new Error($t('La configuración del cifrado ha sido modificada, pero se puede comprobar y reparar: desbloquea con Touch ID o con la contraseña de recuperación. No se borra nada.')), { code: 'IH_REPAIRABLE' });
   if (st.state === 'ok') {
-    if (!dekRaw) throw new Error('El cifrado está bien configurado: no hace falta empezar de cero.');
+    if (!dekRaw) throw new Error($t('El cifrado está bien configurado: no hace falta empezar de cero.'));
     let repairable = false;
     try { const k = await openJournalKeys(new Uint8Array(dekRaw), st.meta); k.pkcs8.fill(0); repairable = true; }
     catch (e) { if (e.code !== 'IH_TAMPERED') throw e; }
-    if (repairable) throw Object.assign(new Error('Con esta contraseña la configuración se abre (y se repara si hace falta): desbloquea en vez de borrar. No se borra nada.'), { code: 'IH_REPAIRABLE' });
+    if (repairable) throw Object.assign(new Error($t('Con esta contraseña la configuración se abre (y se repara si hace falta): desbloquea en vez de borrar. No se borra nada.')), { code: 'IH_REPAIRABLE' });
   }
   await withSnapshotLock(async () => {
     const db = await openV3();
     const tx = db.transaction(['chunks', 'journal', 'meta'], 'readwrite');
     for (const n of ['chunks', 'journal', 'meta']) { const s = tx.objectStore(n); if (typeof s.clear === 'function') s.clear(); else s.delete(null); }
-    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('Transacción abortada')); });
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error($t('Transacción abortada'))); });
   });
   const local = localArea();
   if (local) await local.remove([ENCRYPTED_AT_KEY, MIGRATED_KEY, PIN_KEY, REPAIR_KEY, 'v3_bootstrap']);
@@ -708,7 +709,7 @@ export async function discardVectorIndex() {
   const tx = db.transaction(['chunks', 'meta'], 'readwrite');
   tx.objectStore('chunks').delete(IDBKeyRange.bound('emb:', 'emb:￿'));
   tx.objectStore('meta').delete('emb');
-  await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('Transacción abortada')); });
+  await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error($t('Transacción abortada'))); });
   return true;
 }
 

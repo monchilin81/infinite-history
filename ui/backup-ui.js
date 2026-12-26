@@ -2,6 +2,7 @@
 // Módulo aparte de ui/app.js: solo usa la cabecera (#backupExport, #backupImport) y su aviso (#backupNote).
 // Desde la F4 las copias se exportan SIEMPRE cifradas (v3/backup.js, encryptBackupText): antes de activar el
 // cifrado, «Exportar copia» no exporta y lleva a seguridad.html (la activación hace su propia copia cifrada).
+import { $t, LOC } from '../i18n.js';
 import { loadModel, saveSnapshot } from '../v3/store.js';
 import { parseBackupText, normalizeBackup, mergeNormalized, isEncryptedBackup, decryptBackup } from '../v3/backup.js';
 import { getCryptoMeta, isConfigured, getKeys } from '../sec/keys.js';
@@ -10,7 +11,7 @@ import { ensureUnlocked } from '../sec/lock-ui.js';
 
 const $ = (s) => document.querySelector(s);
 const exportBtn = $('#backupExport'), importBtn = $('#backupImport'), note = $('#backupNote');
-const fmt = (n) => n.toLocaleString('es-ES');
+const fmt = (n) => n.toLocaleString(LOC);
 let busy = false;
 
 if (exportBtn && importBtn && note) {
@@ -26,7 +27,7 @@ if (exportBtn && importBtn && note) {
     if (isConfigured(m)) return;
     exportBtn.classList.add('navbtn-off');
     exportBtn.setAttribute('aria-disabled', 'true');
-    exportBtn.title = 'Las copias se exportan cifradas: activa antes el cifrado en Seguridad';
+    exportBtn.title = $t('Las copias se exportan cifradas: activa antes el cifrado en Seguridad');
   }).catch(() => {});
   importBtn.addEventListener('click', () => { if (!busy) picker.click(); });
   picker.addEventListener('change', () => {
@@ -66,7 +67,7 @@ function show(kind, lines, actions = [], extraEl = null) {
     }
     if (kind !== 'work' && !actions.some(a => a.closes)) {
       const x = document.createElement('button');
-      x.type = 'button'; x.className = 'bk-btn'; x.textContent = 'Cerrar';
+      x.type = 'button'; x.className = 'bk-btn'; x.textContent = $t('Cerrar');
       x.addEventListener('click', hide);
       row.append(x);
     }
@@ -83,7 +84,7 @@ async function run(fn) {
   try { await ensureUnlocked(); await fn(); }
   catch (e) {
     console.error('[Infinite History] copia:', e);
-    show('err', ['No se pudo completar: ' + (e && e.message ? e.message : e)]);
+    show('err', [$t('No se pudo completar: ') + (e && e.message ? e.message : e)]);
   } finally {
     busy = false; exportBtn.disabled = false; importBtn.disabled = false;
   }
@@ -100,62 +101,62 @@ async function askExport() {
   try { meta = await getCryptoMeta({ fresh: true }); } catch (e) { console.warn(e); }
   if (!isConfigured(meta)) {
     show('info', [
-      'Las copias se exportan siempre cifradas, y el cifrado todavía no está activado.',
-      'Actívalo en Seguridad: la activación hace ella misma la primera copia cifrada.'
+      $t('Las copias se exportan siempre cifradas, y el cifrado todavía no está activado.'),
+      $t('Actívalo en Seguridad: la activación hace ella misma la primera copia cifrada.')
     ], [
-      { label: 'Ir a Seguridad', primary: true, onClick: () => { location.href = chrome.runtime.getURL('seguridad.html'); } },
-      { label: 'Cancelar', closes: true, onClick: hide },
+      { label: $t('Ir a Seguridad'), primary: true, onClick: () => { location.href = chrome.runtime.getURL('seguridad.html'); } },
+      { label: $t('Cancelar'), closes: true, onClick: hide },
     ]);
     return;
   }
   show('info', [
-    'La copia contiene todo tu historial, cifrado.',
-    'En este equipo se abre sin más; en otro te pedirá la contraseña de recuperación (la de ahora: si la cambias, esta copia seguirá abriéndose con la de hoy).'
+    $t('La copia contiene todo tu historial, cifrado.'),
+    $t('En este equipo se abre sin más; en otro te pedirá la contraseña de recuperación (la de ahora: si la cambias, esta copia seguirá abriéndose con la de hoy).')
   ], [
-    { label: 'Elegir dónde guardar', primary: true, onClick: () => run(doExport) },
-    { label: 'Cancelar', closes: true, onClick: hide },
+    { label: $t('Elegir dónde guardar'), primary: true, onClick: () => run(doExport) },
+    { label: $t('Cancelar'), closes: true, onClick: hide },
   ]);
 }
 
 async function doExport() {
   const handle = await pickBackupFile();           // primero (necesita el clic del usuario)
   if (!handle) { hide(); return; }
-  show('work', ['Preparando la copia cifrada…']);
+  show('work', [$t('Preparando la copia cifrada…')]);
   const { model } = await loadModel();
-  if (!model) throw new Error('todavía no hay base v3 que copiar.');
+  if (!model) throw new Error($t('todavía no hay base v3 que copiar.'));
   const r = await writeEncryptedBackup(handle, model);
   show('ok', [
-    `Copia cifrada guardada: ${handle.name} · ${fmt(r.counts.pages)} páginas y ${fmt(r.counts.visits)} visitas (${(r.bytes / 1048576).toFixed(1)} MB).`,
-    'Para abrirla en otro equipo hará falta la contraseña de recuperación.'
+    $t`Copia cifrada guardada: ${handle.name} · ${fmt(r.counts.pages)} páginas y ${fmt(r.counts.visits)} visitas (${(r.bytes / 1048576).toFixed(1)} MB).`,
+    $t('Para abrirla en otro equipo hará falta la contraseña de recuperación.')
   ]);
 }
 
 // ---------- importar ----------
 async function prepareImport(file) {
-  show('work', [`Leyendo ${file.name}…`]);
+  show('work', [$t`Leyendo ${file.name}…`]);
   // Se valida TODO antes de abrir la base: si algo no cuadra, no se escribe nada.
   let data;
   try { data = parseBackupText(await file.text()); }
-  catch (e) { show('err', ['Archivo rechazado, no se ha importado nada.', e && e.message ? e.message : String(e)]); return; }
+  catch (e) { show('err', [$t('Archivo rechazado, no se ha importado nada.'), e && e.message ? e.message : String(e)]); return; }
   if (isEncryptedBackup(data)) return openEncrypted(file, data, null);
   return confirmImport(file, data, false);
 }
 
 // Copia cifrada: primero con la clave de esta instalación; si no la abre, se pide la contraseña de recuperación.
 async function openEncrypted(file, data, password) {
-  show('work', [password ? 'Comprobando la contraseña…' : `Descifrando ${file.name}…`]);
+  show('work', [password ? $t('Comprobando la contraseña…') : $t`Descifrando ${file.name}…`]);
   const keys = await getKeys();
   let text;
   try {
     text = await decryptBackup(data, { dek: keys ? keys.dek : null, password });
   } catch (e) {
     if (e && (e.code === 'IH_NEED_PASSWORD' || e.code === 'IH_BAD_PASSWORD')) { askPassword(file, data, e.message); return; }
-    show('err', ['Archivo rechazado, no se ha importado nada.', e && e.message ? e.message : String(e)]);
+    show('err', [$t('Archivo rechazado, no se ha importado nada.'), e && e.message ? e.message : String(e)]);
     return;
   }
   let inner;
-  try { inner = parseBackupText(text); if (isEncryptedBackup(inner)) throw new Error('copia cifrada dentro de otra'); }
-  catch (e) { show('err', ['Archivo rechazado, no se ha importado nada.', e && e.message ? e.message : String(e)]); return; }
+  try { inner = parseBackupText(text); if (isEncryptedBackup(inner)) throw new Error($t('copia cifrada dentro de otra')); }
+  catch (e) { show('err', [$t('Archivo rechazado, no se ha importado nada.'), e && e.message ? e.message : String(e)]); return; }
   return confirmImport(file, inner, true);
 }
 
@@ -164,13 +165,13 @@ function askPassword(file, data, why) {
   box.className = 'bk-field';
   const pw = document.createElement('input');
   pw.type = 'password'; pw.autocomplete = 'current-password'; pw.className = 'ih-input';
-  pw.placeholder = 'Contraseña de recuperación'; pw.setAttribute('aria-label', 'Contraseña de recuperación');
+  pw.placeholder = $t('Contraseña de recuperación'); pw.setAttribute('aria-label', $t('Contraseña de recuperación'));
   box.append(pw);
   const go = () => { if (pw.value) { const v = pw.value; pw.value = ''; run(() => openEncrypted(file, data, v)); } };
   pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   show('warn', [why], [
-    { label: 'Abrir copia', primary: true, onClick: go },
-    { label: 'Cancelar', closes: true, onClick: hide },
+    { label: $t('Abrir copia'), primary: true, onClick: go },
+    { label: $t('Cancelar'), closes: true, onClick: hide },
   ], box);
   pw.focus();
 }
@@ -178,24 +179,24 @@ function askPassword(file, data, why) {
 function confirmImport(file, data, encrypted) {
   let norm;
   try { norm = normalizeBackup(data); }
-  catch (e) { show('err', ['Archivo rechazado, no se ha importado nada.', e && e.message ? e.message : String(e)]); return; }
-  const kind = norm.version === 1 ? 'exportación antigua (versión 1)' : encrypted ? 'copia cifrada' : 'copia versión 3 (sin cifrar)';
+  catch (e) { show('err', [$t('Archivo rechazado, no se ha importado nada.'), e && e.message ? e.message : String(e)]); return; }
+  const kind = norm.version === 1 ? $t('exportación antigua (versión 1)') : encrypted ? $t('copia cifrada') : $t('copia versión 3 (sin cifrar)');
   show('info', [
-    `${file.name}: ${kind} con ${fmt(norm.pages.length)} páginas y ${fmt(norm.visits.length)} visitas.`,
-    'Se fusiona con lo que ya tienes: no se borra ni se reordena nada, y lo repetido no se duplica.' +
-      (norm.sanitized ? ` A ${fmt(norm.sanitized)} direcciones se les quitan los datos de inicio de sesión antes de guardarlas.` : '')
+    $t`${file.name}: ${kind} con ${fmt(norm.pages.length)} páginas y ${fmt(norm.visits.length)} visitas.`,
+    $t('Se fusiona con lo que ya tienes: no se borra ni se reordena nada, y lo repetido no se duplica.') +
+      (norm.sanitized ? $t` A ${fmt(norm.sanitized)} direcciones se les quitan los datos de inicio de sesión antes de guardarlas.` : '')
   ], [
-    { label: 'Importar', primary: true, onClick: () => run(() => doImport(norm)) },
-    { label: 'Cancelar', closes: true, onClick: hide },
+    { label: $t('Importar'), primary: true, onClick: () => run(() => doImport(norm)) },
+    { label: $t('Cancelar'), closes: true, onClick: hide },
   ]);
 }
 
 async function doImport(norm) {
-  show('work', ['Importando… no cierres esta pestaña.']);
+  show('work', [$t('Importando… no cierres esta pestaña.')]);
   const res = await withLock(async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const { model, meta, upTo } = await loadModel();
-      if (!model) throw new Error('todavía no hay base v3. Abre verify.html, pulsa «Construir v3» y vuelve a importar.');
+      if (!model) throw new Error($t('todavía no hay base v3. Abre verify.html, pulsa «Construir v3» y vuelve a importar.'));
       const r = mergeNormalized(model, norm);
       if (!r.pagesAdded && !r.visitsAdded && !r.completed) return r;            // nada que guardar
       // upTo = último registro del diario integrado en «model» (sin saltarse ninguno ilegible): solo se
@@ -206,17 +207,17 @@ async function doImport(norm) {
       r.saved = true;
       return r;
     }
-    throw new Error('la base cambió varias veces mientras se importaba; inténtalo de nuevo.');
+    throw new Error($t('la base cambió varias veces mientras se importaba; inténtalo de nuevo.'));
   });
   if (!res.saved) {
-    show('ok', [`Nada nuevo: las ${fmt(res.visitsInFile)} visitas del archivo ya estaban.`]);
+    show('ok', [$t`Nada nuevo: las ${fmt(res.visitsInFile)} visitas del archivo ya estaban.`]);
     return;
   }
   const extra = [];
-  if (res.skipped) extra.push(`${fmt(res.skipped)} ya estaban`);
-  if (res.completed) extra.push(`${fmt(res.completed)} completadas con su origen`);
+  if (res.skipped) extra.push($t`${fmt(res.skipped)} ya estaban`);
+  if (res.completed) extra.push($t`${fmt(res.completed)} completadas con su origen`);
   show('ok', [
-    `Importado: ${fmt(res.pagesAdded)} páginas y ${fmt(res.visitsAdded)} visitas nuevas${extra.length ? ' (' + extra.join(', ') + ')' : ''}.`,
-    'Recarga la página para buscar en lo importado.'
-  ], [{ label: 'Recargar', primary: true, onClick: () => location.reload() }]);
+    $t`Importado: ${fmt(res.pagesAdded)} páginas y ${fmt(res.visitsAdded)} visitas nuevas${extra.length ? ' (' + extra.join(', ') + ')' : ''}.`,
+    $t('Recarga la página para buscar en lo importado.')
+  ], [{ label: $t('Recargar'), primary: true, onClick: () => location.reload() }]);
 }

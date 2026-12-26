@@ -1,6 +1,7 @@
 // stats-core.js — cálculo de las estadísticas (funciones puras, sin DOM ni base de datos), para
 // poder probarlas con node (tools/test-stats.mjs). Entradas con la forma de la exportación antigua:
 // { url, title, first_seen, last_visit_time, visit_count, visits: [ms…] } (ver v3/legacy-view.js).
+import { $t, LOC } from './i18n.js';
 
 export const DAY = 24 * 60 * 60 * 1000;
 
@@ -11,13 +12,13 @@ export function yearOf(ts) { return new Date(ts).getFullYear(); }
 export function hostnameOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return null; }
 }
-export function formatNum(n) { return n.toLocaleString('es-ES'); }
+export function formatNum(n) { return n.toLocaleString(LOC); }
 export function fmtDate(ts) {
-  return new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(ts).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function windowFor(year) {
-  if (year === 'all') return { from: 0, to: Infinity, label: 'todos los tiempos', isYear: false };
+  if (year === 'all') return { from: 0, to: Infinity, label: $t('todos los tiempos'), isYear: false };
   const y = parseInt(year, 10);
   return {
     from: new Date(y, 0, 1).getTime(),
@@ -98,8 +99,8 @@ export function compareWindows(entries, year) {
     prevLabel = String(winInfo.year - 1);
   } else {
     const now = Date.now();
-    curFrom = now - 30 * DAY; curTo = now; curLabel = 'ultimos 30 dias';
-    prevFrom = now - 60 * DAY; prevTo = now - 30 * DAY - 1; prevLabel = '30 dias previos';
+    curFrom = now - 30 * DAY; curTo = now; curLabel = $t('ultimos 30 dias');
+    prevFrom = now - 60 * DAY; prevTo = now - 30 * DAY - 1; prevLabel = $t('30 dias previos');
   }
 
   let curVisits = 0, prevVisits = 0;
@@ -128,12 +129,12 @@ export function recentDiscoveries(entries, year) {
   const now = Date.now();
   let cutFrom, cutTo, label;
   if (!win.isYear) {
-    cutTo = now; cutFrom = now - 30 * DAY; label = 'el ultimo mes';
+    cutTo = now; cutFrom = now - 30 * DAY; label = $t('el ultimo mes');
   } else {
     cutTo = Math.min(win.to, now);
     cutFrom = cutTo - 30 * DAY;
     if (cutFrom < win.from) cutFrom = win.from;
-    label = `los ultimos 30 dias de ${win.year}`;
+    label = $t`los ultimos 30 dias de ${win.year}`;
   }
 
   const firstSeenByDomain = new Map();

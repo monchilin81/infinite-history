@@ -234,17 +234,17 @@
     display: block;
   }
   .heat-cell { fill: var(--bg-muted); }
-  .heat-level-0 { fill: var(--bg-muted); }
-  .heat-level-1 { fill: #9fe1cb; }
-  .heat-level-2 { fill: #5dcaa5; }
-  .heat-level-3 { fill: #1d9e75; }
-  .heat-level-4 { fill: #0f6e56; }
+  .heat-level-0 { fill: var(--bg-muted); background: var(--bg-muted); }
+  .heat-level-1 { fill: #9fe1cb; background: #9fe1cb; }
+  .heat-level-2 { fill: #5dcaa5; background: #5dcaa5; }
+  .heat-level-3 { fill: #1d9e75; background: #1d9e75; }
+  .heat-level-4 { fill: #0f6e56; background: #0f6e56; }
   @media (prefers-color-scheme: dark) {
-    .heat-level-0 { fill: #2a2a2a; }
-    .heat-level-1 { fill: #0f6e56; }
-    .heat-level-2 { fill: #1d9e75; }
-    .heat-level-3 { fill: #5dcaa5; }
-    .heat-level-4 { fill: #9fe1cb; }
+    .heat-level-0 { fill: #2a2a2a; background: #2a2a2a; }
+    .heat-level-1 { fill: #0f6e56; background: #0f6e56; }
+    .heat-level-2 { fill: #1d9e75; background: #1d9e75; }
+    .heat-level-3 { fill: #5dcaa5; background: #5dcaa5; }
+    .heat-level-4 { fill: #9fe1cb; background: #9fe1cb; }
   }
   .heat-month-label {
     font-size: 10px;
@@ -479,6 +479,7 @@
       &nbsp;·&nbsp; Almacenado en <span class="kbd">IndexedDB</span> local
     </div>
   </div>
+  <script type="module" src="i18n.js"></script>
   <script type="module" src="history.js"></script>
 </body>
 </html>

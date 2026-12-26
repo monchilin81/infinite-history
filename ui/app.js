@@ -1,4 +1,5 @@
 // ui/app.js — buscador (ventana flotante y página completa). Modo en <body data-mode="popup|page">.
+import { $t, LOC, dayText } from '../i18n.js';
 import { compactInBackground, loadData, loadFullModel, parseQuery, search, semanticScores, indexNewPages, loadVectors, pageDetails } from './core.js';
 import { HELP } from '../search/engine.js';
 import { ensureUnlocked } from '../sec/lock-ui.js';
@@ -24,20 +25,19 @@ function label(p) {
 }
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const favicon = (url) => chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`);
-const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 function when(t, withTime = false) {
   if (!t) return '';
   const d = new Date(t), now = new Date();
   const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(now) - day(d)) / 86400000);
-  if (diff === 0) return `hoy ${hm}`;
-  if (diff === 1) return `ayer ${hm}`;
-  const base = `${d.getDate()} ${MES[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : ''}`;
+  if (diff === 0) return $t`hoy ${hm}`;
+  if (diff === 1) return $t`ayer ${hm}`;
+  const base = dayText(d, d.getFullYear() !== now.getFullYear());
   return withTime ? `${base}, ${hm}` : base;
 }
-const WHY = { palabras: 'Contiene tus palabras', ambos: 'Tus palabras y su significado', 'parte + significado': 'Parte de tus palabras y su significado',
-  significado: 'Por significado', parte: 'Parte de tus palabras', fecha: 'Por fecha' };
+const WHY = { palabras: $t('Contiene tus palabras'), ambos: $t('Tus palabras y su significado'), 'parte + significado': $t('Parte de tus palabras y su significado'),
+  significado: $t('Por significado'), parte: $t('Parte de tus palabras'), fecha: $t('Por fecha') };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
 // ---------- estado ----------
@@ -62,7 +62,7 @@ function runSearch() {
   const needSem = q.semanticText && q.semanticText.replace(/[^\p{L}\p{N}]/gu, '').length >= 3 && !sem;
   clearTimeout(semTimer);
   if (!needSem) { summary(); return; }
-  setStatus(`${res.total.toLocaleString('es-ES')} por palabras · pensando…`, true);
+  setStatus($t`${res.total.toLocaleString(LOC)} por palabras · pensando…`, true);
   semTimer = setTimeout(async () => {
     try {
       const scores = await semanticScores(q.semanticText);
@@ -72,7 +72,7 @@ function runSearch() {
       current.res = search(data.sidx, q, { sem: scores, limit });
       render(); summary();
     } catch (e) {
-      if (my === seq) summary('No pude usar el modelo: ' + (e && e.message ? e.message : e));
+      if (my === seq) summary($t('No pude usar el modelo: ') + (e && e.message ? e.message : e));
       console.error('[Infinite History]', e);
     }
   }, 250);
@@ -80,16 +80,16 @@ function runSearch() {
 
 // Sin índice de significado (opcional): se busca por palabras y se ofrece activarlo.
 function offerSemantic() {
-  const b = el('button', 'fold', 'Activar búsqueda por significado');
+  const b = el('button', 'fold', $t('Activar búsqueda por significado'));
   b.onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('modelo.html') });
   statusEl.append(document.createTextNode(' · '), b);
 }
 
 function summary(extra) {
   const r = current.res; if (!r) return;
-  const n = r.total.toLocaleString('es-ES');
-  const what = current.q && (current.q.hasText || current.q.semanticText) ? (r.semantic ? 'por palabras y significado' : 'por palabras') : 'recientes';
-  setStatus(extra || `${n} resultados ${what} · ${r.ms} ms`);
+  const n = r.total.toLocaleString(LOC);
+  const what = current.q && (current.q.hasText || current.q.semanticText) ? (r.semantic ? $t('por palabras y significado') : $t('por palabras')) : $t('recientes');
+  setStatus(extra || (r.total === 1 ? $t`${n} resultado ${what} · ${r.ms} ms` : $t`${n} resultados ${what} · ${r.ms} ms`));
 }
 
 // ---------- pintado ----------
@@ -98,8 +98,8 @@ function renderChips(q) {
   for (const c of q.dates.chips) {
     const chip = el('span', 'chip');
     chip.append(el('span', 'chip-text', c.label || c.text));
-    chip.title = `Entendido como fecha: «${c.text}». Quítalo para buscarlo como texto.`;
-    const x = el('button', 'chip-x', '×'); x.setAttribute('aria-label', 'Quitar filtro');
+    chip.title = $t`Entendido como fecha: «${c.text}». Quítalo para buscarlo como texto.`;
+    const x = el('button', 'chip-x', '×'); x.setAttribute('aria-label', $t('Quitar filtro'));
     x.onclick = () => {
       const v = input.value;
       input.value = v.slice(0, c.start) + `"${c.text}"` + v.slice(c.end);   // entre comillas = texto, no fecha
@@ -116,7 +116,7 @@ function render() {
   list.textContent = '';
   const { pages } = data;
   if (!res.results.length) {
-    const empty = el('li', 'empty', q.hasText || q.semanticText || q.dates.active ? 'Nada por aquí. Prueba a describirlo con otras palabras o quita algún filtro.' : 'Tu historial está vacío.');
+    const empty = el('li', 'empty', q.hasText || q.semanticText || q.dates.active ? $t('Nada por aquí. Prueba a describirlo con otras palabras o quita algún filtro.') : $t('Tu historial está vacío.'));
     list.append(empty); moreBtn.hidden = true; return;
   }
   res.results.forEach((g, k) => {
@@ -130,9 +130,9 @@ function render() {
     const meta = el('div', 'meta');
     const why = el('span', `why why-${g.why.replace(/[^a-z]+/g, '-')}`); why.title = WHY[g.why] || g.why;
     meta.append(why, el('span', 'host', hostOf(p.url)), el('span', 'sep', '·'), el('span', 'date', when(g.last)));
-    if (g.sessions > 1) meta.append(el('span', 'sep', '·'), el('span', 'count', `${g.sessions} sesiones`));
+    if (g.sessions > 1) meta.append(el('span', 'sep', '·'), el('span', 'count', $t`${g.sessions} sesiones`));
     body.append(title, meta);
-    const exp = el('button', 'expand', '›'); exp.title = 'Detalles (→)'; exp.setAttribute('aria-label', 'Detalles');
+    const exp = el('button', 'expand', '›'); exp.title = $t('Detalles (→)'); exp.setAttribute('aria-label', $t('Detalles'));
     exp.onclick = (e) => { e.stopPropagation(); toggleDetails(li, g); };
     row.append(icon, body, exp);
     li.append(row);
@@ -153,7 +153,7 @@ async function toggleDetails(li, g) {
   li.dataset.loading = '1';
   let model;
   try { ({ model } = await loadFullModel()); } catch (e) {
-    setStatus('No pude cargar los detalles: ' + (e && e.message ? e.message : e));
+    setStatus($t('No pude cargar los detalles: ') + (e && e.message ? e.message : e));
     console.error('[Infinite History]', e);
     return;
   } finally { delete li.dataset.loading; }
@@ -169,33 +169,33 @@ async function toggleDetails(li, g) {
   };
   const line = (main, time) => { const w = el('div', 'dline'); w.append(main); if (time) w.append(el('span', 'time', time)); return w; };
   const p = model.pages[g.i];
-  row('Dirección', line(el('span', 'url', decodeURIsafe(d.variants[0] ? d.variants[0].url : p.url))));
+  row($t('Dirección'), line(el('span', 'url', decodeURIsafe(d.variants[0] ? d.variants[0].url : p.url))));
   if (d.arrived) {
     let main;
-    if (d.arrived.kind === 'search') main = el('span', '', `Buscaste «${d.arrived.text}» (${hostOf(d.arrived.url)})`);
-    else if (d.arrived.kind === 'page') { main = el('span'); main.append('Desde ', link(decode(d.arrived.text), d.arrived.url)); }
+    if (d.arrived.kind === 'search') main = el('span', '', $t`Buscaste «${d.arrived.text}» (${hostOf(d.arrived.url)})`);
+    else if (d.arrived.kind === 'page') { main = el('span'); main.append($t('Desde '), link(decode(d.arrived.text), d.arrived.url)); }
     else main = el('span', '', d.arrived.text);
-    row('Cómo llegaste', line(main, when(d.arrived.t, true)));
+    row($t('Cómo llegaste'), line(main, when(d.arrived.t, true)));
   }
   const pages = (arr) => arr.map((x) => { const pg = model.pages[x.page]; return line(link(label(pg), pg.url), hm(x.t)); });
-  row('Justo antes', ...pages(d.before));
-  row('Justo después', ...pages(d.after));
+  row($t('Justo antes'), ...pages(d.before));
+  row($t('Justo después'), ...pages(d.after));
   if (d.variants.length > 1) {
-    const btn = el('button', 'fold', `${d.variants.length} variantes ▸`);
+    const btn = el('button', 'fold', $t`${d.variants.length} variantes ▸`);
     const wrap = el('div', 'folded'); wrap.hidden = true;
     d.variants.slice(0, 12).forEach((v) => wrap.append(line(link(decodeURIsafe(v.url).replace(/^https?:\/\/(www\.)?/, ''), v.url))));
-    btn.onclick = () => { wrap.hidden = !wrap.hidden; btn.textContent = `${d.variants.length} variantes ${wrap.hidden ? '▸' : '▾'}`; };
-    row('Variantes', btn, wrap);
+    btn.onclick = () => { wrap.hidden = !wrap.hidden; btn.textContent = $t`${d.variants.length} variantes ${wrap.hidden ? '▸' : '▾'}`; };
+    row($t('Variantes'), btn, wrap);
   }
   const dayLine = (x) => line(el('span', '', `${when(x.day).replace(/ \d+:\d\d$/, '')}${x.n > 1 ? ' · ' + (hm(x.last) === hm(x.first) ? hm(x.first) : hm(x.first) + '–' + hm(x.last)) : ' · ' + hm(x.first)}`), x.n > 1 ? `${x.n}` : '');
   const shown = d.days.slice(0, 5).map(dayLine);
   if (d.days.length > 5) {
     const rest = el('div', 'folded'); rest.hidden = true; d.days.slice(5).forEach((x) => rest.append(dayLine(x)));
-    const btn = el('button', 'fold', `ver los ${d.days.length} días ▸`);
-    btn.onclick = () => { rest.hidden = !rest.hidden; btn.textContent = rest.hidden ? `ver los ${d.days.length} días ▸` : 'ver menos ▾'; };
+    const btn = el('button', 'fold', $t`ver los ${d.days.length} días ▸`);
+    btn.onclick = () => { rest.hidden = !rest.hidden; btn.textContent = rest.hidden ? $t`ver los ${d.days.length} días ▸` : $t('ver menos ▾'); };
     shown.push(rest, btn);
   }
-  row(`Visitas (${d.total})`, ...shown);
+  row($t`Visitas (${d.total})`, ...shown);
   li.append(box);
   const sc = li.closest('.results');
   const tall = sc && sc.clientHeight && li.offsetHeight > sc.clientHeight;
@@ -223,7 +223,7 @@ function select(k, scroll = true) {
 // javascript: o chrome: con un título creíble (p. ej. una página falsa de inicio de sesión).
 const SAFE = /^https?:\/\//i;
 async function openUrl(url, background = false) {
-  if (!SAFE.test(url)) { setStatus('Por seguridad, solo se abren direcciones http/https. Esta es: ' + url.slice(0, 80)); return; }
+  if (!SAFE.test(url)) { setStatus($t('Por seguridad, solo se abren direcciones http/https. Esta es: ') + url.slice(0, 80)); return; }
   await chrome.tabs.create({ url, active: !background });
   if (MODE === 'popup' && !background) window.close();
 }
@@ -231,11 +231,11 @@ async function openUrl(url, background = false) {
 // ---------- ayuda ----------
 function buildHelp() {
   helpEl.textContent = '';
-  helpEl.append(el('h3', '', 'Cómo buscar'));
+  helpEl.append(el('h3', '', $t('Cómo buscar')));
   const t = el('dl');
   for (const [ex, txt] of HELP) { t.append(el('dt', '', ex), el('dd', '', txt)); }
   helpEl.append(t);
-  helpEl.append(el('p', 'tip', 'Puedes describir lo que buscas con tus palabras («la web donde reservaba aulas»). Teclas: ↑ ↓ moverte · Enter abrir · ⌘Enter en segundo plano · → detalles · Esc cerrar.'));
+  helpEl.append(el('p', 'tip', $t('Puedes describir lo que buscas con tus palabras («la web donde reservaba aulas»). Teclas: ↑ ↓ moverte · Enter abrir · ⌘Enter en segundo plano · → detalles · Esc cerrar.')));
 }
 $('#helpBtn').onclick = () => { if (!helpEl.childElementCount) buildHelp(); helpEl.hidden = !helpEl.hidden; };
 
@@ -272,9 +272,9 @@ async function rescueInBackground(d) {
   console.info('[Infinite History] comprobación del historial de Brave:', r);
   if (!line) return;
   if (!r.ran) { line.hidden = true; return; }
-  const fmt = (n) => Number(n || 0).toLocaleString('es-ES');
-  if (r.code) show(`No se ha comprobado el historial de Brave: ${r.reason} Detalles en Seguridad.`);
-  else show(r.added ? `Historial de Brave comprobado: ${fmt(r.added)} visitas que faltaban añadidas a tu historial.` : `Historial de Brave comprobado: no faltaba nada (${fmt(r.brave)} visitas).`);
+  const fmt = (n) => Number(n || 0).toLocaleString(LOC);
+  if (r.code) show($t`No se ha comprobado el historial de Brave: ${r.reason} Detalles en Seguridad.`);
+  else show(r.added ? $t`Historial de Brave comprobado: ${fmt(r.added)} visitas que faltaban añadidas a tu historial.` : $t`Historial de Brave comprobado: no faltaba nada (${fmt(r.brave)} visitas).`);
   setTimeout(() => { line.hidden = true; }, r.code ? 15000 : 6000);
 }
 
@@ -291,24 +291,24 @@ async function rescueInBackground(d) {
     return;
   }
   input.focus();
-  setStatus('Preparando tu historial…', true);
+  setStatus($t('Preparando tu historial…'), true);
   try {
     data = await loadData({ quick: MODE === 'popup' });
-    const n = data.pages.length.toLocaleString('es-ES');
-    const cnt = $('#count'); if (cnt) cnt.textContent = `${n} páginas · ${data.visits.toLocaleString('es-ES')} visitas`;
+    const n = data.pages.length.toLocaleString(LOC);
+    const cnt = $('#count'); if (cnt) cnt.textContent = $t`${n} páginas · ${data.visits.toLocaleString(LOC)} visitas`;
     runSearch();
     if (MODE === 'page') {
       if (data.skipped) {
         const warn = $('#bg'); warn.hidden = false;
-        warn.textContent = `Atención: ${data.skipped} registro(s) del diario de visitas no se pueden leer. No se borran; las visitas posteriores esperan a que se puedan leer.`;
+        warn.textContent = $t`Atención: ${data.skipped} registro(s) del diario de visitas no se pueden leer. No se borran; las visitas posteriores esperan a que se puedan leer.`;
       }
       const idx = await loadVectors();
       const pending = data.pages.length - idx.count;
       if (pending > 0 && (idx.count || idx.realigned)) {
         const bg = $('#bg');
-        bg.hidden = false; bg.textContent = `Añadiendo ${pending} páginas nuevas al índice de significado…`;
-        await indexNewPages(data, (d, t) => { bg.textContent = `Añadiendo páginas nuevas al índice de significado: ${d} / ${t}`; });
-        bg.textContent = `Índice de significado al día (${data.pages.length.toLocaleString('es-ES')} páginas).`;
+        bg.hidden = false; bg.textContent = $t`Añadiendo ${pending} páginas nuevas al índice de significado…`;
+        await indexNewPages(data, (d, t) => { bg.textContent = $t`Añadiendo páginas nuevas al índice de significado: ${d} / ${t}`; });
+        bg.textContent = $t`Índice de significado al día (${data.pages.length.toLocaleString(LOC)} páginas).`;
         setTimeout(() => { bg.hidden = true; }, 4000);
       }
       // Integrar el diario de visitas en la base principal si se ha acumulado (no bloquea nada).

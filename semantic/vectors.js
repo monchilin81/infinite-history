@@ -1,5 +1,6 @@
 // semantic/vectors.js — indice de vectores: un Int8Array grande (pagina i -> fila i).
 // Se guarda en v3 (store 'chunks', ids 'emb:<k>') pasando por el codec (cifrado en la F4).
+import { $t } from '../i18n.js';
 import { DIMS, MODEL } from './params.js';
 import { getMeta, getChunks, putChunksWithMeta } from '../v3/store.js';
 import { encodeChunk, decodeChunk, isSealedChunk, CHUNK_FORMAT } from '../v3/codec.js';
@@ -62,7 +63,7 @@ export function orderPrints(pages, count) {
 // se comprueba que la meta en claro cuadra con el manifiesto y que cada bloque descifrado tiene su huella: así
 // un 'emb:k' antiguo (de otro guardado) o una lista tocada se detectan. Error claro si no cuadra.
 export const EMB_MANIFEST = 'emb:m';
-const badEmb = (why) => Object.assign(new Error(`El índice de significado no cuadra con su manifiesto cifrado (${why}): posible manipulación.`), { code: 'IH_BAD_MANIFEST' });
+const badEmb = (why) => Object.assign(new Error($t`El índice de significado no cuadra con su manifiesto cifrado (${why}): posible manipulación.`), { code: 'IH_BAD_MANIFEST' });
 const chunkB64 = (idx, k) => {
   const start = k * PER_CHUNK, end = Math.min(idx.count, start + PER_CHUNK);
   return toB64(new Uint8Array(idx.vecs.buffer, start * DIMS, (end - start) * DIMS));
@@ -78,22 +79,22 @@ export async function loadIndex(pages = null) {
   const raw = await getChunks(ids);
   let man = null;
   if (meta.manifest) {
-    if (meta.manifest !== EMB_MANIFEST || meta.chunks.includes(EMB_MANIFEST)) throw badEmb('manifiesto fuera de sitio');
-    if (!isSealedChunk(raw[EMB_MANIFEST])) throw badEmb('manifiesto ausente o sin cifrar');
+    if (meta.manifest !== EMB_MANIFEST || meta.chunks.includes(EMB_MANIFEST)) throw badEmb($t('manifiesto fuera de sitio'));
+    if (!isSealedChunk(raw[EMB_MANIFEST])) throw badEmb($t('manifiesto ausente o sin cifrar'));
     man = await decodeChunk(raw[EMB_MANIFEST], EMB_MANIFEST);
-    if (!man || man.v !== 1 || man.ver !== meta.ver) throw badEmb(`versión ${meta.ver} en la meta y ${man && man.ver} en el manifiesto`);
-    if (man.count !== meta.count || man.model !== meta.model || man.dims !== meta.dims || man.perChunk !== meta.perChunk) throw badEmb('recuentos');
-    if (JSON.stringify(man.chunks) !== JSON.stringify(meta.chunks) || JSON.stringify(man.prints || null) !== JSON.stringify(meta.prints || null)) throw badEmb('lista de bloques o huellas de orden');
-    if (!Array.isArray(man.hashes) || man.hashes.length !== meta.chunks.length) throw badEmb('huellas');
+    if (!man || man.v !== 1 || man.ver !== meta.ver) throw badEmb($t`versión ${meta.ver} en la meta y ${man && man.ver} en el manifiesto`);
+    if (man.count !== meta.count || man.model !== meta.model || man.dims !== meta.dims || man.perChunk !== meta.perChunk) throw badEmb($t('recuentos'));
+    if (JSON.stringify(man.chunks) !== JSON.stringify(meta.chunks) || JSON.stringify(man.prints || null) !== JSON.stringify(meta.prints || null)) throw badEmb($t('lista de bloques o huellas de orden'));
+    if (!Array.isArray(man.hashes) || man.hashes.length !== meta.chunks.length) throw badEmb($t('huellas'));
   } else if (meta.enc || meta.chunks.some((id) => isSealedChunk(raw[id]))) {
-    throw badEmb('falta el manifiesto');
+    throw badEmb($t('falta el manifiesto'));
   }
   ensureCapacity(idx, meta.count);
   for (let k = 0; k < meta.chunks.length; k++) {
     const id = meta.chunks[k];
-    if (raw[id] == null) throw new Error(`Falta el bloque ${id} del índice de significado`);
+    if (raw[id] == null) throw new Error($t`Falta el bloque ${id} del índice de significado`);
     const b = await decodeChunk(raw[id], id);
-    if (man && toHex(await sha256(String(b))) !== man.hashes[k]) throw badEmb(`el bloque ${id} no es el de este guardado`);
+    if (man && toHex(await sha256(String(b))) !== man.hashes[k]) throw badEmb($t`el bloque ${id} no es el de este guardado`);
     idx.vecs.set(new Int8Array(fromB64(b).buffer), k * PER_CHUNK * DIMS);
   }
   idx.count = meta.count;

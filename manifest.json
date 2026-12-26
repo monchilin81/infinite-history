@@ -2,8 +2,9 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0FWc0883cKcaXbM4T9XJQx/GPiypa/+mmASzS02i0yOReUAibRSf6QLeV3i9IjN5xkogDXUBuJBYbmkT3oFLmibNJdHdbnh+DikHW4VlQVBP6w6sGSzdNBPXbEyI9WGGn7LTl0NkKvm0KN+UStBzhe4pxTMY/g3b+nSETfIGf5Os7XubVGBXtDfIVTafStXqEZai2WkWoUjrcisswdv8YFMWVWzAdMGHdkRwP+CO/Dq3AQgYXPPndbikSmmUrPvcMZ7NkAuJS/oUmJz3Pj2GhldIWkn5aSfP/hrchuTvf4r8uGHKJsQSDQPTqb8UAJ8YoMwNK+sUhsuYRvLSn8FfsQIDAQAB",
   "name": "Infinite History",
-  "description": "Historial de Brave sin limite de 90 dias. Captura en vivo y busqueda rapida.",
-  "version": "0.11.1",
+  "description": "__MSG_description__",
+  "version": "0.12.0",
+  "default_locale": "en",
   "permissions": [
     "history",
     "storage",
@@ -24,7 +25,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Historial infinito (página completa)",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -37,7 +38,7 @@
         "default": "Ctrl+Shift+H",
         "mac": "Command+Shift+H"
       },
-      "description": "Buscar en el historial (ventana flotante)"
+      "description": "__MSG_openHistory__"
     }
   },
   "content_security_policy": {

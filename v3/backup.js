@@ -37,6 +37,7 @@
 //   iguales, se conservan las dos (como en la migración). Al fusionar, la k-ésima página del archivo con una
 //   dirección va a la k-ésima de la base con esa dirección (o a una nueva al final): así reimportar no duplica.
 
+import { $t } from '../i18n.js';
 import { AAD, seal, open, toB64, fromB64, utf8, fromUtf8, importAes, kekFromPassword, PBKDF2_MIN, PBKDF2_MAX } from '../sec/crypto.js';
 import { sanitizeUrl } from './sanitize.js';
 
@@ -100,7 +101,7 @@ export function backupFileName(d = new Date()) {
 export const isEncryptedBackup = (d) => isObj(d) && d.format === BACKUP_FORMAT && d.enc !== undefined;
 
 export async function encryptBackupText(text, dek, cryptoMeta) {
-  if (!cryptoMeta || !cryptoMeta.kdf || !cryptoMeta.wrapRec) throw new Error('Falta la configuración de cifrado.');
+  if (!cryptoMeta || !cryptoMeta.kdf || !cryptoMeta.wrapRec) throw new Error($t('Falta la configuración de cifrado.'));
   const box = await seal(dek, utf8(text), AAD.backup);
   const { kdf, wrapRec } = cryptoMeta;
   return JSON.stringify({
@@ -112,15 +113,15 @@ export async function encryptBackupText(text, dek, cryptoMeta) {
 }
 
 function envelope(d) {
-  if (d.enc !== BACKUP_ENC) fail(`Copia cifrada con un formato desconocido (${JSON.stringify(d.enc)}).`);
-  if (d.version !== BACKUP_VERSION) fail(`Versión de copia no admitida: ${JSON.stringify(d.version)}.`);
-  const b = (x, what) => { try { return fromB64(x); } catch { fail(`Copia cifrada dañada (${what}).`); } };
+  if (d.enc !== BACKUP_ENC) fail($t`Copia cifrada con un formato desconocido (${JSON.stringify(d.enc)}).`);
+  if (d.version !== BACKUP_VERSION) fail($t`Versión de copia no admitida: ${JSON.stringify(d.version)}.`);
+  const b = (x, what) => { try { return fromB64(x); } catch { fail($t`Copia cifrada dañada (${what}).`); } };
   const k = d.kdf, w = d.wrapRec;
-  if (!isObj(k) || k.name !== 'PBKDF2-SHA256' || !Number.isSafeInteger(k.iter) || k.iter < PBKDF2_MIN || k.iter > MAX_ITER) fail('Copia cifrada dañada (kdf).');
-  if (!isObj(w)) fail('Copia cifrada dañada (wrapRec).');
+  if (!isObj(k) || k.name !== 'PBKDF2-SHA256' || !Number.isSafeInteger(k.iter) || k.iter < PBKDF2_MIN || k.iter > MAX_ITER) fail($t('Copia cifrada dañada (kdf).'));
+  if (!isObj(w)) fail($t('Copia cifrada dañada (wrapRec).'));
   const env = { kdf: { name: k.name, iter: k.iter, salt: b(k.salt, 'salt') }, wrapRec: { iv: b(w.iv, 'wrapRec'), d: b(w.d, 'wrapRec') },
     box: { iv: b(d.iv, 'iv'), d: b(d.data, 'data') } };
-  if (env.box.iv.length !== 12 || env.wrapRec.iv.length !== 12 || env.kdf.salt.length < 16) fail('Copia cifrada dañada (iv/salt).');
+  if (env.box.iv.length !== 12 || env.wrapRec.iv.length !== 12 || env.kdf.salt.length < 16) fail($t('Copia cifrada dañada (iv/salt).'));
   return env;
 }
 
@@ -134,22 +135,22 @@ export async function decryptBackup(d, { dek = null, password = null } = {}) {
     try { return fromUtf8(await open(dek, env.box, AAD.backup)); } catch { /* no es de esta instalación (o está dañada) */ }
   }
   if (password === null || password === undefined || password === '')
-    throw Object.assign(new BackupError(dek ? 'Esta copia no es de esta instalación (o está dañada): escribe la contraseña de recuperación con la que se exportó.' : 'Copia cifrada: escribe la contraseña de recuperación.'), { code: 'IH_NEED_PASSWORD' });
+    throw Object.assign(new BackupError(dek ? $t('Esta copia no es de esta instalación (o está dañada): escribe la contraseña de recuperación con la que se exportó.') : $t('Copia cifrada: escribe la contraseña de recuperación.')), { code: 'IH_NEED_PASSWORD' });
   let raw;
   try { raw = await open(await kekFromPassword(password, env.kdf), env.wrapRec, AAD.wrapRec); }
-  catch { throw Object.assign(new BackupError('Contraseña de recuperación incorrecta (o el archivo está dañado).'), { code: 'IH_BAD_PASSWORD' }); }
+  catch { throw Object.assign(new BackupError($t('Contraseña de recuperación incorrecta (o el archivo está dañado).')), { code: 'IH_BAD_PASSWORD' }); }
   const key = await importAes(raw, false);
   raw.fill(0);
   try { return fromUtf8(await open(key, env.box, AAD.backup)); }
-  catch { throw Object.assign(new BackupError('El archivo está dañado o ha sido manipulado: no se ha importado nada.'), { code: 'IH_TAMPERED' }); }
+  catch { throw Object.assign(new BackupError($t('El archivo está dañado o ha sido manipulado: no se ha importado nada.')), { code: 'IH_TAMPERED' }); }
 }
 
 // ---------------------------------------------------------------- leer y validar
 
 export function parseBackupText(text) {
-  if (typeof text !== 'string' || !text.trim()) fail('El archivo está vacío.');
+  if (typeof text !== 'string' || !text.trim()) fail($t('El archivo está vacío.'));
   let data;
-  try { data = JSON.parse(text); } catch (e) { fail('El archivo no es JSON válido (¿está cortado o no es una copia?).'); }
+  try { data = JSON.parse(text); } catch (e) { fail($t('El archivo no es JSON válido (¿está cortado o no es una copia?).')); }
   return data;
 }
 
@@ -161,8 +162,8 @@ function timeChecker(now) {
   const fmt = (t) => { try { return new Date(t).toISOString(); } catch { return String(t); } };
   // Fecha obligatoria (visita).
   const req = (t, where) => {
-    if (typeof t !== 'number' || !Number.isFinite(t)) fail(`${where}: la fecha no es un número válido.`);
-    if (t < MIN_T || t > max) fail(`${where}: fecha fuera de rango (${fmt(t)}).`);
+    if (typeof t !== 'number' || !Number.isFinite(t)) fail($t`${where}: la fecha no es un número válido.`);
+    if (t < MIN_T || t > max) fail($t`${where}: fecha fuera de rango (${fmt(t)}).`);
     return t;
   };
   // Fecha opcional: null/undefined/0 = desconocida.
@@ -173,7 +174,7 @@ function timeChecker(now) {
 function checkExportedAt(x) {
   if (x === undefined || x === null) return;
   const ok = (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && !Number.isNaN(Date.parse(x)));
-  if (!ok) fail('«exported_at» no es una fecha válida.');
+  if (!ok) fail($t('«exported_at» no es una fecha válida.'));
 }
 
 // Convierte cualquier versión admitida a una forma común, validándolo todo:
@@ -181,17 +182,17 @@ function checkExportedAt(x) {
 // (pi = posición en pages de esta forma común). Lanza BackupError si algo no cuadra.
 // sanitize: función que quita secretos de una URL (por defecto sanitizeUrl); null = dejarlas tal cual.
 export function normalizeBackup(data, { now = Date.now(), sanitize = sanitizeUrl } = {}) {
-  if (!isObj(data)) fail('El archivo no contiene un objeto JSON de copia.');
+  if (!isObj(data)) fail($t('El archivo no contiene un objeto JSON de copia.'));
   const T = timeChecker(now);
   let norm = null;
   if (data.format === BACKUP_FORMAT) {
-    if (data.enc !== undefined) fail('Es una copia cifrada: hay que descifrarla antes (decryptBackup).');
+    if (data.enc !== undefined) fail($t('Es una copia cifrada: hay que descifrarla antes (decryptBackup).'));
     if (data.version === BACKUP_VERSION) norm = normalizeV3(data, T);
-    else if (typeof data.version === 'number' && data.version > BACKUP_VERSION) fail(`La copia es de una versión más nueva (${data.version}); actualiza la extensión.`);
-    else fail(`Versión de copia no admitida: ${JSON.stringify(data.version)}.`);
+    else if (typeof data.version === 'number' && data.version > BACKUP_VERSION) fail($t`La copia es de una versión más nueva (${data.version}); actualiza la extensión.`);
+    else fail($t`Versión de copia no admitida: ${JSON.stringify(data.version)}.`);
   } else if (data.format === undefined && data.version === 1 && Array.isArray(data.entries)) norm = normalizeV1(data, T);
-  else if (data.format !== undefined) fail(`No es una copia de Infinite History (format = ${JSON.stringify(data.format)}).`);
-  else fail('No es una copia de Infinite History reconocible (ni versión 3 ni la exportación antigua versión 1).');
+  else if (data.format !== undefined) fail($t`No es una copia de Infinite History (format = ${JSON.stringify(data.format)}).`);
+  else fail($t('No es una copia de Infinite History reconocible (ni versión 3 ni la exportación antigua versión 1).'));
   if (sanitize) {
     let changed = 0;
     for (const p of norm.pages) {
@@ -206,38 +207,38 @@ export function normalizeBackup(data, { now = Date.now(), sanitize = sanitizeUrl
 
 function normalizeV3(d, T) {
   checkExportedAt(d.exported_at);
-  if (!Array.isArray(d.pages)) fail('Falta la lista «pages».');
-  if (!Array.isArray(d.visits)) fail('Falta la lista «visits».');
-  if (d.epochs !== undefined && !Array.isArray(d.epochs)) fail('«epochs» debería ser una lista.');
+  if (!Array.isArray(d.pages)) fail($t('Falta la lista «pages».'));
+  if (!Array.isArray(d.visits)) fail($t('Falta la lista «visits».'));
+  if (d.epochs !== undefined && !Array.isArray(d.epochs)) fail($t('«epochs» debería ser una lista.'));
   if (d.counts !== undefined) {
-    if (!isObj(d.counts)) fail('«counts» no es válido.');
+    if (!isObj(d.counts)) fail($t('«counts» no es válido.'));
     if (d.counts.pages !== d.pages.length || d.counts.visits !== d.visits.length)
-      fail(`El archivo está incompleto o alterado: dice tener ${d.counts.pages} páginas y ${d.counts.visits} visitas, pero trae ${d.pages.length} y ${d.visits.length}.`);
+      fail($t`El archivo está incompleto o alterado: dice tener ${d.counts.pages} páginas y ${d.counts.visits} visitas, pero trae ${d.pages.length} y ${d.visits.length}.`);
   }
   const pages = [];
   d.pages.forEach((r, i) => {
-    const w = `Página ${i + 1}`;
-    if (!Array.isArray(r) || r.length < 5) fail(`${w}: debería ser [url, título, primera, última, n].`);
+    const w = $t`Página ${i + 1}`;
+    if (!Array.isArray(r) || r.length < 5) fail($t`${w}: debería ser [url, título, primera, última, n].`);
     const [url, title, first, last, n] = r;
-    if (typeof url !== 'string' || !url) fail(`${w}: la URL no es un texto.`);
+    if (typeof url !== 'string' || !url) fail($t`${w}: la URL no es un texto.`);
     // URL repetida: desde la F4 puede pasar (al quitar los datos de inicio de sesión dos páginas pueden quedar
     // con la misma dirección y se conservan las dos). Al fusionar, cada una va a su página (ver arriba).
-    if (typeof title !== 'string') fail(`${w}: el título no es un texto.`);
-    if (!Number.isSafeInteger(n) || n < 0) fail(`${w}: el número de visitas no es válido.`);
+    if (typeof title !== 'string') fail($t`${w}: el título no es un texto.`);
+    if (!Number.isSafeInteger(n) || n < 0) fail($t`${w}: el número de visitas no es válido.`);
     pages.push({ url, title, first: T.opt(first, w), last: T.opt(last, w), n });
   });
   const np = pages.length;
   const visits = new Array(d.visits.length);
   for (let j = 0; j < d.visits.length; j++) {
     const r = d.visits[j];
-    const w = `Visita ${j + 1}`;
-    if (!Array.isArray(r) || r.length < 2 || r.length > 5) fail(`${w}: debería ser [t, página, tr, vid, ref].`);
+    const w = $t`Visita ${j + 1}`;
+    if (!Array.isArray(r) || r.length < 2 || r.length > 5) fail($t`${w}: debería ser [t, página, tr, vid, ref].`);
     const t = T.req(r[0], w);
     const p = r[1];
-    if (!Number.isInteger(p) || p < 0 || p >= np) fail(`${w}: apunta a una página que no existe (${JSON.stringify(p)}).`);
+    if (!Number.isInteger(p) || p < 0 || p >= np) fail($t`${w}: apunta a una página que no existe (${JSON.stringify(p)}).`);
     const tr = r[2] ?? 0, vid = r[3] ?? 0, ref = r[4] ?? 0;
-    if (!Number.isInteger(tr) || tr < 0 || tr > MAX_TR) fail(`${w}: tipo de transición no válido.`);
-    if (!isId(vid) || !isId(ref)) fail(`${w}: identificador de visita no válido.`);
+    if (!Number.isInteger(tr) || tr < 0 || tr > MAX_TR) fail($t`${w}: tipo de transición no válido.`);
+    if (!isId(vid) || !isId(ref)) fail($t`${w}: identificador de visita no válido.`);
     visits[j] = [t, p, tr, vid, ref];
   }
   return { version: 3, pages, visits, epochs: d.epochs ? d.epochs : [] };
@@ -252,17 +253,17 @@ function normalizeV1(d, T) {
   const visits = [];
   const count = new Map();   // página -> visitas leídas (para n)
   d.entries.forEach((e, i) => {
-    const w = `Entrada ${i + 1}`;
-    if (!isObj(e)) fail(`${w}: no es un objeto.`);
-    if (typeof e.url !== 'string' || !e.url) fail(`${w}: la URL no es un texto.`);
-    if (e.title !== undefined && e.title !== null && typeof e.title !== 'string') fail(`${w}: el título no es un texto.`);
-    if (e.visits !== undefined && e.visits !== null && !Array.isArray(e.visits)) fail(`${w}: «visits» debería ser una lista.`);
+    const w = $t`Entrada ${i + 1}`;
+    if (!isObj(e)) fail($t`${w}: no es un objeto.`);
+    if (typeof e.url !== 'string' || !e.url) fail($t`${w}: la URL no es un texto.`);
+    if (e.title !== undefined && e.title !== null && typeof e.title !== 'string') fail($t`${w}: el título no es un texto.`);
+    if (e.visits !== undefined && e.visits !== null && !Array.isArray(e.visits)) fail($t`${w}: «visits» debería ser una lista.`);
     if (e.visit_count !== undefined && e.visit_count !== null && (!Number.isSafeInteger(e.visit_count) || e.visit_count < 0))
-      fail(`${w}: «visit_count» no es válido.`);
+      fail($t`${w}: «visit_count» no es válido.`);
     const first = T.opt(e.first_seen, w + ' (first_seen)');
     const last = T.opt(e.last_visit_time, w + ' (last_visit_time)');
     const ts = (Array.isArray(e.visits) && e.visits.length) ? e.visits : (last ? [last] : []);
-    const tsOk = ts.map((t, k) => T.req(t, `${w}, visita ${k + 1}`));
+    const tsOk = ts.map((t, k) => T.req(t, $t`${w}, visita ${k + 1}`));
     let pi = index.get(e.url);
     if (pi === undefined) {
       pi = pages.length;

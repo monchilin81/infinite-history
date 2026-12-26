@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 D=dist/infinite-history
 rm -rf dist && mkdir -p "$D/tools"
 cp manifest.json LICENSE README.md README.es.md *.js *.html "$D/"
-cp -R icons search sec semantic ui v3 vendor "$D/"
+cp -R _locales icons search sec semantic ui v3 vendor "$D/"
 mkdir -p "$D/docs/img" && cp docs/img/icono.svg docs/img/significado-*.png "$D/docs/img/"
 cp tools/fetch-deps.sh "$D/tools/"
 find "$D" -name .DS_Store -delete

@@ -38,6 +38,7 @@
 //   { lastCheckAt, lastFullAt, full, since, until, brave, present, added, addedRemote, unverifiable, months: [...],
 //     lastRunAt, skippedReason, skippedAt, runningSince }
 //   months[i] = { month: 'AAAA-MM', brave, present, added, addedRemote (null si Brave no lo dice), unverifiable }
+import { $t, LOC, monthShort } from '../i18n.js';
 import { loadModel, readJournal, appendJournalMany, compactIfNeeded } from './store.js';
 import { trCode } from './model.js';
 import { sanitizeUrl as defaultSanitize } from './sanitize.js';
@@ -65,22 +66,22 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
 
 // ---------- motivos (lista cerrada; es lo único que se guarda) ----------
 export const REASONS = {
-  'sin-acceso': 'sin acceso al historial de Brave.',
-  'sin-cifrado': 'el cifrado no está activado.',
-  'cifrado-no-ok': 'el cifrado no está en buen estado: revisa Seguridad.',
-  'bloqueado': 'el historial está bloqueado: hace falta desbloquearlo para comprobar.',
-  'sin-migrar': 'el historial todavía no está cifrado del todo (falta terminar la activación).',
-  'clave-publica': 'la clave pública del diario no cuadra (posible manipulación): revisa Seguridad.',
-  'visitas-retenidas': 'hay visitas retenidas que todavía no se han recuperado (se recuperan al desbloquear; abre Seguridad).',
-  'errores-captura': 'hay visitas que no se pudieron guardar sin revisar (márcalas como revisadas en Seguridad).',
-  'diario-ilegible': 'hay registros del diario que no se pueden leer: no se añade nada hasta que se resuelva.',
-  'sin-historial': 'no hay historial v3 en la extensión.',
-  'brave-demasiado': 'demasiadas direcciones en una hora del historial de Brave.',
-  'brave-error': 'Brave no contestó al pedirle el historial; se reintentará.',
-  'anadir-error': 'no se pudieron añadir a tu historial las visitas que faltaban.',
-  'releer-error': 'las visitas añadidas no se pudieron volver a leer del diario.',
-  'otra-pestana': 'otra pestaña está guardando o comprobando el historial; se hará después.',
-  'error': 'error inesperado al comprobar (detalles en la consola).',
+  'sin-acceso': $t('sin acceso al historial de Brave.'),
+  'sin-cifrado': $t('el cifrado no está activado.'),
+  'cifrado-no-ok': $t('el cifrado no está en buen estado: revisa Seguridad.'),
+  'bloqueado': $t('el historial está bloqueado: hace falta desbloquearlo para comprobar.'),
+  'sin-migrar': $t('el historial todavía no está cifrado del todo (falta terminar la activación).'),
+  'clave-publica': $t('la clave pública del diario no cuadra (posible manipulación): revisa Seguridad.'),
+  'visitas-retenidas': $t('hay visitas retenidas que todavía no se han recuperado (se recuperan al desbloquear; abre Seguridad).'),
+  'errores-captura': $t('hay visitas que no se pudieron guardar sin revisar (márcalas como revisadas en Seguridad).'),
+  'diario-ilegible': $t('hay registros del diario que no se pueden leer: no se añade nada hasta que se resuelva.'),
+  'sin-historial': $t('no hay historial v3 en la extensión.'),
+  'brave-demasiado': $t('demasiadas direcciones en una hora del historial de Brave.'),
+  'brave-error': $t('Brave no contestó al pedirle el historial; se reintentará.'),
+  'anadir-error': $t('no se pudieron añadir a tu historial las visitas que faltaban.'),
+  'releer-error': $t('las visitas añadidas no se pudieron volver a leer del diario.'),
+  'otra-pestana': $t('otra pestaña está guardando o comprobando el historial; se hará después.'),
+  'error': $t('error inesperado al comprobar (detalles en la consola).'),
 };
 export const reasonText = (code) => REASONS[code] || REASONS.error;
 const stop = (code) => Object.assign(new Error(code), { code: 'IH_RESCUE_STOP', reason: REASONS[code] ? code : 'error' });
@@ -174,18 +175,18 @@ async function patchLog(local, patch) {
 export async function removeOldKeys(local = defaultLocal()) { if (local) await local.remove(OLD_KEYS); }
 
 // Texto para Seguridad a partir del registro.
-export function rescueSummary(log, fdate = (t) => new Date(t).toLocaleString('es-ES')) {
-  const fmt = (n) => Number(n || 0).toLocaleString('es-ES');
+export function rescueSummary(log, fdate = (t) => new Date(t).toLocaleString(LOC)) {
+  const fmt = (n) => Number(n || 0).toLocaleString(LOC);
   log = cleanLog(log);
   const out = [];
   if (log && log.lastCheckAt) {
-    const remote = log.addedRemote !== null && log.added ? ` (${fmt(log.addedRemote)} de otros dispositivos)` : '';
-    const unv = log.unverifiable ? ` ${fmt(log.unverifiable)} ${log.unverifiable === 1 ? 'dirección no se pudo comprobar' : 'direcciones no se pudieron comprobar'} (Brave la lista pero no da sus visitas).` : '';
-    out.push({ kind: log.added || log.unverifiable ? 'warn' : 'ok', text: `Última comprobación: ${fdate(log.lastCheckAt)} (${log.full ? 'todo lo que tiene Brave' : `últimos ${DAILY_DAYS} días`}). ${fmt(log.brave)} visitas en Brave: ${fmt(log.present)} ya estaban en tu historial y se han añadido ${fmt(log.added)}${remote}.${unv}` });
-    if (log.lastFullAt && !log.full) out.push({ kind: 'ok', text: `Última comprobación completa: ${fdate(log.lastFullAt)}.` });
-  } else out.push({ kind: 'warn', text: 'Todavía no se ha comprobado el historial de Brave.' });
-  if (log && log.runningSince && !(log.lastRunAt >= log.runningSince)) out.push({ kind: 'work', text: `Comprobación empezada el ${fdate(log.runningSince)} y sin terminar (en curso en otra pestaña o interrumpida); lo añadido se queda y se vuelve a comprobar al abrir la página completa.` });
-  if (log && log.skippedReason && !(log.lastCheckAt >= log.skippedAt)) out.push({ kind: 'warn', text: `No se comprobó (${fdate(log.skippedAt)}): ${reasonText(log.skippedReason)}` });
+    const remote = log.addedRemote !== null && log.added ? $t` (${fmt(log.addedRemote)} de otros dispositivos)` : '';
+    const unv = log.unverifiable ? $t` ${fmt(log.unverifiable)} ${log.unverifiable === 1 ? $t('dirección no se pudo comprobar') : $t('direcciones no se pudieron comprobar')} (Brave la lista pero no da sus visitas).` : '';
+    out.push({ kind: log.added || log.unverifiable ? 'warn' : 'ok', text: $t`Última comprobación: ${fdate(log.lastCheckAt)} (${log.full ? $t('todo lo que tiene Brave') : $t`últimos ${DAILY_DAYS} días`}). ${fmt(log.brave)} visitas en Brave: ${fmt(log.present)} ya estaban en tu historial y se han añadido ${fmt(log.added)}${remote}.${unv}` });
+    if (log.lastFullAt && !log.full) out.push({ kind: 'ok', text: $t`Última comprobación completa: ${fdate(log.lastFullAt)}.` });
+  } else out.push({ kind: 'warn', text: $t('Todavía no se ha comprobado el historial de Brave.') });
+  if (log && log.runningSince && !(log.lastRunAt >= log.runningSince)) out.push({ kind: 'work', text: $t`Comprobación empezada el ${fdate(log.runningSince)} y sin terminar (en curso en otra pestaña o interrumpida); lo añadido se queda y se vuelve a comprobar al abrir la página completa.` });
+  if (log && log.skippedReason && !(log.lastCheckAt >= log.skippedAt)) out.push({ kind: 'warn', text: $t`No se comprobó (${fdate(log.skippedAt)}): ${reasonText(log.skippedReason)}` });
   return out;
 }
 
@@ -248,7 +249,7 @@ async function runChecked(o) {
     remoteKnown: false, added: 0, windows: 0,
   };
   try {
-    onProgress('Comprobando el historial de Brave: cargando tu historial…');
+    onProgress($t('Comprobando el historial de Brave: cargando tu historial…'));
     let L = await loadModel();
     if (!L.model) throw stop('sin-historial');
     if (L.skipped || L.heldBack || L.plainAfter) throw stop('diario-ilegible');
@@ -268,7 +269,7 @@ async function runChecked(o) {
     await flush(ctx);
     let compacted = null;
     if (ctx.added > 0 && o.compact !== false) {
-      onProgress('Comprobando el historial de Brave: integrando en tu historial las visitas añadidas…');
+      onProgress($t('Comprobando el historial de Brave: integrando en tu historial las visitas añadidas…'));
       compacted = await compactIfNeeded({ locked: true });
       if (compacted && compacted.error) console.warn('[Infinite History] compactación tras la comprobación:', compacted.reason);
     }
@@ -299,8 +300,7 @@ function monthsOut(ctx) {
   return [...ctx.months.entries()].sort((p, q) => (p[0] < q[0] ? 1 : -1)).map(([m, x]) => ({ month: m, ...x, addedRemote: ctx.remoteKnown ? x.addedRemote : null }));
 }
 
-const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const monthLabel = (t) => { const d = new Date(t); return `${MES[d.getMonth()]} ${d.getFullYear()}`; };
+const monthLabel = (t) => { const d = new Date(t); return `${monthShort(d.getMonth())} ${d.getFullYear()}`; };
 
 async function processWindow(ctx, a, b) {
   if (!(await getKeys())) throw stop('bloqueado');           // se ha bloqueado a mitad (Mac bloqueado, 30 min…)
@@ -322,7 +322,7 @@ async function processWindow(ctx, a, b) {
     for (let k = 0; k < part.length; k++) checkUrl(ctx, part[k], res[k] || [], lo, hi, a, b);
     if (ctx.pending.length >= FLUSH) await flush(ctx);
     if (i % (BATCH * 25) === 0 || i + BATCH >= todo.length) {
-      ctx.onProgress(`Comprobando el historial de Brave: ${label} · ${Math.min(i + BATCH, todo.length).toLocaleString('es-ES')} / ${todo.length.toLocaleString('es-ES')} direcciones · ${(ctx.added + ctx.pending.length).toLocaleString('es-ES')} visitas añadidas…`);
+      ctx.onProgress($t`Comprobando el historial de Brave: ${label} · ${Math.min(i + BATCH, todo.length).toLocaleString(LOC)} / ${todo.length.toLocaleString(LOC)} direcciones · ${(ctx.added + ctx.pending.length).toLocaleString(LOC)} visitas añadidas…`);
     }
     await pause();
   }

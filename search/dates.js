@@ -1,10 +1,13 @@
-// search/dates.js — fechas en lenguaje natural (español) -> filtros. Funciones puras.
-// parseDates(texto, ahora) -> { from, to, weekdays, hours, chips, rest }
+// search/dates.js — fechas en lenguaje natural -> filtros. Funciones puras.
+// En español siempre; con la interfaz en inglés, además en inglés (search/dates-en.js).
+// parseDates(texto, ahora, idioma) -> { from, to, weekdays, hours, chips, rest }
 //   from/to: rango [from, to) en ms (hora local) o null
 //   weekdays: Set de días (0 = domingo) o null · hours: [desde, hasta) (puede dar la vuelta: [21, 3]) o null
 //   chips: [{ text, label, start, end }] · rest: el texto sin las fechas (para buscar)
 // Lo que va entre comillas NUNCA se interpreta como fecha: así se "desactiva" un chip.
+import { LANG, MDY } from '../i18n.js';
 import { fold } from '../semantic/text.js';
+import { RULES_EN, MONTHS_EN, WNAMES_EN } from './dates-en.js';
 
 const DAY = 86400000;
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -25,13 +28,13 @@ const P = `(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2} de ${M}(?: de(?:l)? ${
 
 const monthIdx = (s) => (s === 'setiembre' ? 8 : MONTHS.indexOf(s));
 const num = (s) => (/^\d+$/.test(s) ? +s : NUMS[s]);
-const ymd = (y, m, d = 1) => new Date(y, m, d).getTime();
-const sod = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const addDays = (t, k) => { const d = new Date(t); d.setDate(d.getDate() + k); return d.getTime(); };
+export const ymd = (y, m, d = 1) => new Date(y, m, d).getTime();
+export const sod = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const addDays = (t, k) => { const d = new Date(t); d.setDate(d.getDate() + k); return d.getTime(); };
 const unitOf = (u) => (u.startsWith('dia') ? 'd' : u.startsWith('semana') ? 'w' : u.startsWith('mes') ? 'm' : 'y');
 
 // Mes más reciente con ese nombre (este año si ya ha empezado; si no, el pasado).
-function lastMonth(m, now) {
+export function lastMonth(m, now) {
   const d = new Date(now);
   const y = m <= d.getMonth() ? d.getFullYear() : d.getFullYear() - 1;
   return [ymd(y, m), ymd(y, m + 1)];
@@ -62,7 +65,7 @@ function parsePoint(s, now) {
 }
 
 // Temporada más reciente (que ya haya empezado); "pasado" = la última ya terminada.
-function season(name, past, year, now) {
+export function season(name, past, year, now) {
   const start = { primavera: 2, verano: 5, otono: 8, invierno: 11 }[name];
   const range = (y) => [ymd(y, start), ymd(y, start + 3)];
   if (year) return name === 'invierno' ? range(year - 1) : range(year);
@@ -72,7 +75,7 @@ function season(name, past, year, now) {
   return range(y);
 }
 
-function relative(n, unit, now) {
+export function relative(n, unit, now) {
   const today = sod(now);
   if (unit === 'd') { const t = addDays(today, -n); const pad = n >= 3 ? 1 : 0; return [addDays(t, -pad), addDays(t, 1 + pad)]; }
   if (unit === 'w') { const t = addDays(today, -7 * n); return [addDays(t, -3), addDays(t, 4)]; }
@@ -81,7 +84,7 @@ function relative(n, unit, now) {
   return [addDays(t, -182), addDays(t, 183)];
 }
 
-function lastUnits(n, unit, now) {
+export function lastUnits(n, unit, now) {
   const end = addDays(sod(now), 1);
   if (unit === 'd') return [addDays(end, -n), end];
   if (unit === 'w') return [addDays(end, -7 * n), end];
@@ -90,7 +93,7 @@ function lastUnits(n, unit, now) {
   return [d.getTime(), end];
 }
 
-function weekStart(t) { const d = new Date(sod(t)); const wd = (d.getDay() + 6) % 7; return addDays(d.getTime(), -wd); }
+export function weekStart(t) { const d = new Date(sod(t)); const wd = (d.getDay() + 6) % 7; return addDays(d.getTime(), -wd); }
 
 // Reglas en orden de prioridad. Cada una: [regex (sobre texto plegado), (m, now) => resultado | null]
 // resultado: { range?: [from, to], weekdays?: number[], hours?: [a, b] }
@@ -141,35 +144,43 @@ const RULES = [
   [`(?:por|de|a) la noche`, () => ({ hours: [21, 3] })],
   [`(?:de|por la|a la) madrugada`, () => ({ hours: [0, 6] })],
   [`a mediodia`, () => ({ hours: [12, 16] })],
-].map(([src, fn]) => [new RegExp(`(?<![\\p{L}\\d])(?:${src})(?![\\p{L}\\d])`, 'gu'), fn]);
+];
+const compile = (rules) => rules.map(([src, fn]) => [new RegExp(`(?<![\\p{L}\\d])(?:${src})(?![\\p{L}\\d])`, 'gu'), fn]);
+const compiled = {};
+const rulesFor = (lang) => (compiled[lang] ||= lang === 'en' ? [...compile(RULES_EN), ...compile(RULES)] : compile(RULES));
 
-function fmtDay(t, withYear) { const d = new Date(t); return `${d.getDate()} ${MSHORT[d.getMonth()]}${withYear ? ' ' + d.getFullYear() : ''}`; }
+function fmtDay(t, withYear, lang) {
+  const d = new Date(t);
+  if (lang === 'en') return `${MONTHS_EN[d.getMonth()].slice(0, 3)} ${d.getDate()}${withYear ? ', ' + d.getFullYear() : ''}`;
+  return `${d.getDate()} ${MSHORT[d.getMonth()]}${withYear ? ' ' + d.getFullYear() : ''}`;
+}
 
-export function formatRange(from, to) {
+export function formatRange(from, to, lang = LANG) {
+  const en = lang === 'en';
   const hasF = Number.isFinite(from), hasT = Number.isFinite(to);
   if (!hasF && !hasT) return '';
-  if (!hasF) return `hasta el ${fmtDay(to - 1, true)}`;
-  if (!hasT) return `desde el ${fmtDay(from, true)}`;
+  if (!hasF) return `${en ? 'until' : 'hasta el'} ${fmtDay(to - 1, true, lang)}`;
+  if (!hasT) return `${en ? 'since' : 'desde el'} ${fmtDay(from, true, lang)}`;
   const a = new Date(from), b = new Date(to - 1);
-  if (to - from <= DAY + 3600000) return fmtDay(from, true);
+  if (to - from <= DAY + 3600000) return fmtDay(from, true, lang);
   if (a.getDate() === 1 && new Date(to).getDate() === 1) {
     const months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1;
     if (months === 12 && a.getMonth() === 0) return String(a.getFullYear());
-    if (months === 1) return `${MONTHS[a.getMonth()]} ${a.getFullYear()}`;
+    if (months === 1) return `${(en ? MONTHS_EN : MONTHS)[a.getMonth()]} ${a.getFullYear()}`;
   }
   const sameYear = a.getFullYear() === b.getFullYear();
-  return `${fmtDay(from, !sameYear)} – ${fmtDay(to - 1, true)}`;
+  return `${fmtDay(from, !sameYear, lang)} – ${fmtDay(to - 1, true, lang)}`;
 }
 
-function describe(r) {
-  if (r.range) return formatRange(r.range[0], r.range[1]);
-  if (r.weekdays) return r.weekdays.length === 2 && r.weekdays.includes(0) && r.weekdays.includes(6) ? 'fines de semana'
-    : r.weekdays.length === 5 ? 'de lunes a viernes' : r.weekdays.map((w) => WNAMES[w]).join(', ');
-  if (r.hours) return `${r.hours[0]}:00 – ${r.hours[1]}:00`;
-  return '';
+function describe(r, lang) {
+  const en = lang === 'en', hours = r.hours ? `${r.hours[0]}:00 – ${r.hours[1]}:00` : '';
+  if (r.range) return formatRange(r.range[0], r.range[1], lang) + (hours ? ', ' + hours : '');
+  if (r.weekdays) return r.weekdays.length === 2 && r.weekdays.includes(0) && r.weekdays.includes(6) ? (en ? 'weekends' : 'fines de semana')
+    : r.weekdays.length === 5 ? (en ? 'Monday to Friday' : 'de lunes a viernes') : r.weekdays.map((w) => (en ? WNAMES_EN : WNAMES)[w]).join(', ');
+  return hours;
 }
 
-export function parseDates(raw, now = Date.now()) {
+export function parseDates(raw, now = Date.now(), lang = LANG, mdy = MDY) {
   raw = (raw || '').normalize('NFC');
   let work = fold(raw);
   if (work.length !== raw.length) work = raw.toLowerCase();         // por si el plegado cambia longitudes
@@ -177,17 +188,17 @@ export function parseDates(raw, now = Date.now()) {
   work = work.replace(/"[^"]*("|$)/g, (s) => '\u0001'.repeat(s.length));
   const out = { from: -Infinity, to: Infinity, weekdays: null, hours: null, chips: [], rest: raw };
   const spans = [];
-  for (const [re, fn] of RULES) {
+  for (const [re, fn] of rulesFor(lang)) {
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(work))) {
-      const r = fn(m, now);
+      const r = fn(m, now, mdy);
       if (!r || (r.range && !r.range.every((x) => typeof x === 'number' && !Number.isNaN(x)))) continue;
       const start = m.index, end = m.index + m[0].length;
       if (r.range) { out.from = Math.max(out.from, r.range[0]); out.to = Math.min(out.to, r.range[1]); }
       if (r.weekdays) out.weekdays = out.weekdays ? out.weekdays.filter((w) => r.weekdays.includes(w)) : r.weekdays.slice();
       if (r.hours) out.hours = r.hours;
-      out.chips.push({ text: raw.slice(start, end), label: describe(r), start, end });
+      out.chips.push({ text: raw.slice(start, end), label: describe(r, lang), start, end });
       spans.push([start, end]);
       work = work.slice(0, start) + '\u0001'.repeat(end - start) + work.slice(end);
       re.lastIndex = end;

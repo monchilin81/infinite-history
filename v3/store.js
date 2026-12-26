@@ -1,4 +1,5 @@
 // v3/store.js — IndexedDB 'ih3': diario de solo anadir + instantanea por bloques.
+import { $t } from '../i18n.js';
 import {
   CODEC, CHUNK_FORMAT, encodeChunk, decodeChunk, sealRecord, openRecord, isSealedChunk, isSealedRecord, journalPolicy,
   getKeys, getWriteKeys, cryptoState, cryptoStateError, sealQuarantine,
@@ -28,8 +29,8 @@ export function openV3() {
 }
 
 const done = (tx) => new Promise((res, rej) => {
-  tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error('Error en la transaccion'));
-  tx.onabort = () => rej(tx.error || new Error('Transaccion abortada'));
+  tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error($t('Error en la transaccion')));
+  tx.onabort = () => rej(tx.error || new Error($t('Transaccion abortada')));
 });
 
 // Lo usa el service worker en cada visita. No lee nada: solo anade.
@@ -143,7 +144,7 @@ async function readState() {
 }
 
 async function decodeRequired(raw, id) {
-  if (raw[id] === undefined) throw new Error(`Falta el bloque ${id} de la instantanea`);
+  if (raw[id] === undefined) throw new Error($t`Falta el bloque ${id} de la instantanea`);
   return decodeChunk(raw[id], id);
 }
 
@@ -155,28 +156,28 @@ async function decodeRequired(raw, id) {
 // y que lo descifrado tiene esos recuentos. Si los bloques van cifrados y falta el manifiesto, error.
 export const MANIFEST_V = 1;
 const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
-const badManifest = (why) => Object.assign(new Error(`La instantánea no cuadra con su manifiesto cifrado (${why}): posible manipulación. No se carga nada.`), { code: 'IH_BAD_MANIFEST' });
+const badManifest = (why) => Object.assign(new Error($t`La instantánea no cuadra con su manifiesto cifrado (${why}): posible manipulación. No se carga nada.`), { code: 'IH_BAD_MANIFEST' });
 
 async function checkManifest(meta, raw) {
   const sealed = meta.chunks.some((id) => isSealedChunk(raw[id]));
   if (!meta.manifest) {
-    if (sealed || meta.enc) throw badManifest('falta el manifiesto');
+    if (sealed || meta.enc) throw badManifest($t('falta el manifiesto'));
     return null;
   }
-  if (!meta.chunks.includes(meta.manifest) || meta.manifest !== `${String(meta.pagesChunk).split(':')[0]}:m`) throw badManifest('manifiesto fuera de la lista');
-  if (!isSealedChunk(raw[meta.manifest])) throw badManifest('manifiesto sin cifrar');
+  if (!meta.chunks.includes(meta.manifest) || meta.manifest !== `${String(meta.pagesChunk).split(':')[0]}:m`) throw badManifest($t('manifiesto fuera de la lista'));
+  if (!isSealedChunk(raw[meta.manifest])) throw badManifest($t('manifiesto sin cifrar'));
   const man = await decodeRequired(raw, meta.manifest);
-  if (!man || man.v !== MANIFEST_V) throw badManifest('versión del manifiesto');
-  if (man.gen !== meta.gen) throw badManifest(`generación ${meta.gen} en la meta y ${man.gen} en el manifiesto`);
-  if (man.pagesChunk !== meta.pagesChunk || !sameList(man.visitChunks, meta.visitChunks)) throw badManifest('lista de bloques');
+  if (!man || man.v !== MANIFEST_V) throw badManifest($t('versión del manifiesto'));
+  if (man.gen !== meta.gen) throw badManifest($t`generación ${meta.gen} en la meta y ${man.gen} en el manifiesto`);
+  if (man.pagesChunk !== meta.pagesChunk || !sameList(man.visitChunks, meta.visitChunks)) throw badManifest($t('lista de bloques'));
   const want = [man.pagesChunk, ...man.visitChunks, meta.manifest];
-  if (!sameList([...meta.chunks].sort(), [...want].sort())) throw badManifest('lista de bloques');
-  if (man.journalUpTo !== meta.journalUpTo) throw badManifest('clave del diario');
-  if (!meta.counts || man.counts.pages !== meta.counts.pages || man.counts.visits !== meta.counts.visits) throw badManifest('recuentos');
+  if (!sameList([...meta.chunks].sort(), [...want].sort())) throw badManifest($t('lista de bloques'));
+  if (man.journalUpTo !== meta.journalUpTo) throw badManifest($t('clave del diario'));
+  if (!meta.counts || man.counts.pages !== meta.counts.pages || man.counts.visits !== meta.counts.visits) throw badManifest($t('recuentos'));
   if (JSON.stringify(man.epochs || []) !== JSON.stringify(meta.epochs || [])) throw badManifest('epochs');
   for (const id of meta.chunks) {
-    if (typeof raw[id] === 'string') throw Object.assign(new Error(`Bloque en claro (${id}) en una instantánea cifrada: se rechaza.`), { code: 'IH_PLAIN_AFTER_MIGRATION' });
-    if (!isSealedChunk(raw[id])) throw badManifest(`bloque ${id} ausente o con formato desconocido`);
+    if (typeof raw[id] === 'string') throw Object.assign(new Error($t`Bloque en claro (${id}) en una instantánea cifrada: se rechaza.`), { code: 'IH_PLAIN_AFTER_MIGRATION' });
+    if (!isSealedChunk(raw[id])) throw badManifest($t`bloque ${id} ausente o con formato desconocido`);
   }
   return man;
 }
@@ -197,7 +198,7 @@ export async function loadModel({ maxKey = Infinity } = {}) {
   for (const id of meta.visitChunks) visitChunks.push(await decodeRequired(raw, id));
   if (man) {
     const nv = visitChunks.reduce((s, c) => s + c.length, 0);
-    if (pages.length !== man.counts.pages || nv !== man.counts.visits) throw badManifest(`descifradas ${pages.length} páginas y ${nv} visitas`);
+    if (pages.length !== man.counts.pages || nv !== man.counts.visits) throw badManifest($t`descifradas ${pages.length} páginas y ${nv} visitas`);
   }
   const model = deserialize({ pages, visitChunks, epochs: meta.epochs });
   const info = await openRows(rows, meta.journalUpTo || 0);
@@ -254,21 +255,21 @@ export async function saveSnapshot(model, journalUpTo, { expectGen, extra = null
   let conflict = null;
   const fin = new Promise((res, rej) => {
     tx.oncomplete = () => res();
-    tx.onerror = () => rej(conflict || tx.error || new Error('Error en la transaccion'));
-    tx.onabort = () => rej(conflict || tx.error || new Error('Transaccion abortada'));
+    tx.onerror = () => rej(conflict || tx.error || new Error($t('Error en la transaccion')));
+    tx.onabort = () => rej(conflict || tx.error || new Error($t('Transaccion abortada')));
   });
   // La instantanea anterior se lee DENTRO de la transaccion: asi se borran los bloques de la que
   // realmente se sustituye (antes, si otra pestana guardaba entre medias, sus bloques quedaban huerfanos).
   const mstore = tx.objectStore('meta');
   const write = (old) => {
     if (expectGen !== undefined && (old ? old.gen : null) !== expectGen) {
-      conflict = Object.assign(new Error('Otra pestana ha guardado una instantanea a la vez'), { code: 'IH3_CONFLICT' });
+      conflict = Object.assign(new Error($t('Otra pestana ha guardado una instantanea a la vez')), { code: 'IH3_CONFLICT' });
       tx.abort();
       return;
     }
     if (old && old.gen >= gen) {
       // Con manifiesto la gen va dentro del bloque cifrado: no se puede cambiar aqui; se aborta (otra pestana).
-      if (sealed) { conflict = Object.assign(new Error('Otra pestana ha guardado una instantanea a la vez'), { code: 'IH3_CONFLICT' }); tx.abort(); return; }
+      if (sealed) { conflict = Object.assign(new Error($t('Otra pestana ha guardado una instantanea a la vez')), { code: 'IH3_CONFLICT' }); tx.abort(); return; }
       meta.gen = old.gen + 1;                           // solo como orden; los ids ya son unicos
     }
     const chunks = tx.objectStore('chunks');
@@ -300,7 +301,7 @@ export async function saveSnapshot(model, journalUpTo, { expectGen, extra = null
     gc.onsuccess = () => {
       const cur = gc.result;
       if (!cur || cur.createdAt !== ex.expectCrypto.createdAt || (cur.keyGen || 0) !== (ex.expectCrypto.keyGen || 0)) {
-        conflict = new Error('La configuración de cifrado ha cambiado entretanto (¿otra pestaña?). No se ha tocado nada.');
+        conflict = new Error($t('La configuración de cifrado ha cambiado entretanto (¿otra pestaña?). No se ha tocado nada.'));
         tx.abort();
         return;
       }
@@ -326,15 +327,15 @@ export async function traceInfo() {
   const tx = db.transaction(['meta', 'journal'], 'readonly');
   const ms = tx.objectStore('meta');
   const gs = ms.get('snapshot');
-  gs.onsuccess = () => { snap = gs.result || null; if (snap && (snap.manifest || snap.enc)) out.push('instantánea cifrada'); };
+  gs.onsuccess = () => { snap = gs.result || null; if (snap && (snap.manifest || snap.enc)) out.push($t('instantánea cifrada')); };
   const ge = ms.get('emb');
-  ge.onsuccess = () => { emb = ge.result || null; if (emb && (emb.manifest || emb.enc)) out.push('vectores cifrados'); };
+  ge.onsuccess = () => { emb = ge.result || null; if (emb && (emb.manifest || emb.enc)) out.push($t('vectores cifrados')); };
   const gx = ms.get('sidx');
-  gx.onsuccess = () => { const m = gx.result; if (m && m.enc) out.push('caché cifrada'); };
+  gx.onsuccess = () => { const m = gx.result; if (m && m.enc) out.push($t('caché cifrada')); };
   const gq = ms.openCursor(IDBKeyRange.bound('q:', 'q:\uffff'));
-  gq.onsuccess = () => { if (gq.result) out.push('cuarentena'); };
+  gq.onsuccess = () => { if (gq.result) out.push($t('cuarentena')); };
   const gj = tx.objectStore('journal').openCursor();
-  gj.onsuccess = () => { const c = gj.result; if (c && isSealedRecord(c.value)) out.push('diario sellado'); };
+  gj.onsuccess = () => { const c = gj.result; if (c && isSealedRecord(c.value)) out.push($t('diario sellado')); };
   await done(tx);
   const firstEmb = emb && Array.isArray(emb.chunks) ? emb.chunks[0] : null;
   const key = JSON.stringify([snap && snap.gen, snap && snap.pagesChunk, firstEmb, emb && emb.updatedAt, emb && emb.ver]);
@@ -351,7 +352,7 @@ export async function traceInfo() {
     await done(ptx);
     probeCache = { key, sealed, db };
   }
-  if (sealed) out.push('bloques cifrados');
+  if (sealed) out.push($t('bloques cifrados'));
   return out;
 }
 
@@ -365,12 +366,12 @@ export async function putCryptoMetaIf(id, fn) {
   const g = ms.get('crypto');
   g.onsuccess = () => {
     const cur = g.result;
-    if (!cur || cur.createdAt !== id.createdAt || (cur.keyGen || 0) !== (id.keyGen || 0)) { problem = new Error('La configuración de cifrado ha cambiado entretanto. No se ha tocado nada.'); tx.abort(); return; }
+    if (!cur || cur.createdAt !== id.createdAt || (cur.keyGen || 0) !== (id.keyGen || 0)) { problem = new Error($t('La configuración de cifrado ha cambiado entretanto. No se ha tocado nada.')); tx.abort(); return; }
     ms.put(fn(cur));
   };
   await new Promise((res, rej) => {
     tx.oncomplete = () => res();
-    tx.onabort = () => rej(problem || tx.error || new Error('Transaccion abortada'));
+    tx.onabort = () => rej(problem || tx.error || new Error($t('Transaccion abortada')));
     tx.onerror = () => {};
   });
 }
@@ -409,16 +410,16 @@ export async function listQuarantine() {
 const withLock = async (fn, locked) => {
   const locks = typeof navigator !== 'undefined' && navigator.locks;
   if (locked || !locks || typeof locks.request !== 'function') return fn();
-  return locks.request('ih3-snapshot', { ifAvailable: true }, (l) => (l ? fn() : { moved: 0, reason: 'Otra pestaña está guardando' }));
+  return locks.request('ih3-snapshot', { ifAvailable: true }, (l) => (l ? fn() : { moved: 0, reason: $t('Otra pestaña está guardando') }));
 };
 
 export async function quarantineJournal({ now = Date.now(), graceMs = QUARANTINE_AFTER_MS, locked = false } = {}) {
   return withLock(async () => {
     let keys = await getKeys();
-    if (!keys) return { moved: 0, watching: 0, reason: 'bloqueado: no se aparta nada' };
+    if (!keys) return { moved: 0, watching: 0, reason: $t('bloqueado: no se aparta nada') };
     try { keys = await getWriteKeys(); } catch (e) { return { moved: 0, watching: 0, reason: e.message }; }
     const policy = await journalPolicy();
-    if (policy.state !== 'ok') return { moved: 0, watching: 0, reason: 'cifrado no configurado' };
+    if (policy.state !== 'ok') return { moved: 0, watching: 0, reason: $t('cifrado no configurado') };
     const db = await openV3();
     const rows = [];
     let watch = {};
@@ -491,30 +492,30 @@ export async function compactIfNeeded({ minRecords = 500, maxAgeMs = 7 * DAY, fo
       // Antes de nada, lo que deba ir a la cuarentena (solo desbloqueado; nunca borra nada).
       try { await quarantineJournal({ locked: true }); } catch (e) { console.warn('[Infinite History] cuarentena:', e); }
       const chk = await pendingInfo();
-      if (!chk.meta) return res(false, 'No hay instantanea v3 todavia (falta construir la v3)');
-      if (!chk.count) return res(false, 'Diario vacio: no hace falta compactar');
+      if (!chk.meta) return res(false, $t('No hay instantanea v3 todavia (falta construir la v3)'));
+      if (!chk.count) return res(false, $t('Diario vacio: no hace falta compactar'));
       const age = Math.max(0, Date.now() - chk.oldest), days = (age / DAY).toFixed(1);
       let why = null;
-      if (force) why = 'forzada';
-      else if (chk.count >= minRecords) why = `${chk.count} registros pendientes (>= ${minRecords})`;
-      else if (age >= maxAgeMs) why = `el registro pendiente mas antiguo tiene ${days} dias`;
-      if (!why) return res(false, `No hace falta: ${chk.count} registros pendientes, el mas antiguo de hace ${days} dias`);
+      if (force) why = $t('forzada');
+      else if (chk.count >= minRecords) why = $t`${chk.count} registros pendientes (>= ${minRecords})`;
+      else if (age >= maxAgeMs) why = $t`el registro pendiente mas antiguo tiene ${days} dias`;
+      if (!why) return res(false, $t`No hace falta: ${chk.count} registros pendientes, el mas antiguo de hace ${days} dias`);
 
       const { model, meta, upTo, skipped, invalid } = await loadModel({ maxKey });
-      if (!model) return res(false, 'No hay instantanea v3 todavia (falta construir la v3)');
+      if (!model) return res(false, $t('No hay instantanea v3 todavia (falta construir la v3)'));
       const from = meta.journalUpTo || 0;
-      if (upTo <= from) return res(false, skipped ? `Hay ${skipped} registro(s) ilegibles al principio del diario: no se compacta para no perderlos` : 'Nada que compactar hasta la clave pedida', { skipped, invalid });
+      if (upTo <= from) return res(false, skipped ? $t`Hay ${skipped} registro(s) ilegibles al principio del diario: no se compacta para no perderlos` : $t('Nada que compactar hasta la clave pedida'), { skipped, invalid });
       // Comprobacion defensiva: las paginas solo se anaden al final (los vectores 'emb' van por indice).
       const oldPages = meta.counts ? meta.counts.pages : 0, oldVisits = meta.counts ? meta.counts.visits : 0;
       if (model.pages.length < oldPages || model.visits.length < oldVisits)
-        return res(false, `Abortada: el modelo cargado tiene menos paginas (${model.pages.length} < ${oldPages}) o visitas (${model.visits.length} < ${oldVisits}) que la instantanea`);
+        return res(false, $t`Abortada: el modelo cargado tiene menos paginas (${model.pages.length} < ${oldPages}) o visitas (${model.visits.length} < ${oldVisits}) que la instantanea`);
       const records = await countRange(from, upTo);
       const saved = await saveSnapshot(model, upTo, { expectGen: meta.gen });
       let afterResult;
       if (after) { try { afterResult = await after(meta.gen, saved); } catch (e) { afterResult = { error: String(e && e.message || e) }; } }
       return res(true, why, { records, pages: saved.counts.pages, visits: saved.counts.visits, skipped, invalid, prevGen: meta.gen, gen: saved.gen, afterResult });
     } catch (e) {
-      if (e && e.code === 'IH3_CONFLICT') return res(false, 'Otra pestana ha compactado a la vez; no se ha tocado nada');
+      if (e && e.code === 'IH3_CONFLICT') return res(false, $t('Otra pestana ha compactado a la vez; no se ha tocado nada'));
       return res(false, 'Error: ' + (e && e.message ? e.message : e), { error: e });
     }
   };
@@ -522,7 +523,7 @@ export async function compactIfNeeded({ minRecords = 500, maxAgeMs = 7 * DAY, fo
   const locks = typeof navigator !== 'undefined' && navigator.locks;
   if (locked || !locks || typeof locks.request !== 'function') return run();   // locked: quien llama ya lo tiene
   return locks.request('ih3-snapshot', { ifAvailable: true },   // mismo candado que la importacion
-    (lock) => (lock ? run() : res(false, 'Otra pestana esta compactando')));
+    (lock) => (lock ? run() : res(false, $t('Otra pestana esta compactando'))));
 }
 
 // Comprobacion barata: cuantos registros hay pendientes y la fecha del mas antiguo (sin cargar el modelo).

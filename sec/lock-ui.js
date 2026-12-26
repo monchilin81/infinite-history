@@ -9,6 +9,7 @@
 // es de una versión anterior, la capa lo dice y lleva a Seguridad: NO ofrece activar de nuevo ni deja leer nada.
 // Tras desbloquear, en segundo plano: cuarentena del diario, limpieza pendiente de lo antiguo y retirada de las
 // claves anteriores a una rotación (sec/setup-core.js).
+import { $t } from '../i18n.js';
 import { ensureUnlocked as keyState, unlockWithPasskey, unlockWithRecovery, onLockChange, touch, REPAIR_KEY } from './keys.js';
 
 const POPUP_WAIT_MS = 45000;
@@ -42,10 +43,10 @@ function watch() {
 }
 
 function errText(e) {
-  if (!e) return 'No se pudo desbloquear.';
-  if (e.name === 'NotAllowedError') return 'Touch ID cancelado o sin respuesta.';
-  if (e.name === 'AbortError') return 'Touch ID no ha respondido a tiempo.';
-  if (e.name === 'InvalidStateError' || e.name === 'SecurityError') return 'Brave no deja usar la passkey aquí: ' + e.message;
+  if (!e) return $t('No se pudo desbloquear.');
+  if (e.name === 'NotAllowedError') return $t('Touch ID cancelado o sin respuesta.');
+  if (e.name === 'AbortError') return $t('Touch ID no ha respondido a tiempo.');
+  if (e.name === 'InvalidStateError' || e.name === 'SecurityError') return $t('Brave no deja usar la passkey aquí: ') + e.message;
   return e.message || String(e);
 }
 
@@ -76,8 +77,8 @@ async function showRepairNotice() {
     box.setAttribute('role', 'alert');
     const msg = el('p', 'ih-msg');
     msg.dataset.kind = 'warn';
-    msg.append(el('span', 'ih-dot'), document.createTextNode('Se detectó y se reparó una manipulación de la configuración del cifrado: ' + (n.reasons || []).join('; ') + '. Revisa Seguridad.'));
-    const ok = el('button', 'ih-btn', 'Entendido');
+    msg.append(el('span', 'ih-dot'), document.createTextNode($t('Se detectó y se reparó una manipulación de la configuración del cifrado: ') + (n.reasons || []).join('; ') + $t('. Revisa Seguridad.')));
+    const ok = el('button', 'ih-btn', $t('Entendido'));
     ok.type = 'button';
     ok.onclick = async () => { await chrome.storage.local.remove(REPAIR_KEY); box.remove(); };
     box.append(msg, ok);
@@ -97,12 +98,12 @@ function showAlert(st) {
   const icon = el('div', 'ih-lock-icon ih-lock-icon-alert');
   icon.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>';
   const missing = st.state === 'missing';
-  const title = el('h2', '', missing ? 'La configuración del cifrado ha desaparecido' : 'Hay que reactivar el cifrado');
+  const title = el('h2', '', missing ? $t('La configuración del cifrado ha desaparecido') : $t('Hay que reactivar el cifrado'));
   title.id = 'ih-lock-title';
   const text = el('p', 'ih-lock-text', missing
-    ? 'La configuración del cifrado ha desaparecido: posible manipulación. Hay datos cifrados o marcas de que el cifrado estaba activo, así que no se lee ni se guarda nada en claro. Mira los detalles en Seguridad.'
-    : (st.problem || 'La configuración del cifrado es de una versión anterior.'));
-  const go = el('button', 'ih-btn ih-btn-primary', 'Abrir Seguridad');
+    ? $t('La configuración del cifrado ha desaparecido: posible manipulación. Hay datos cifrados o marcas de que el cifrado estaba activo, así que no se lee ni se guarda nada en claro. Mira los detalles en Seguridad.')
+    : (st.problem || $t('La configuración del cifrado es de una versión anterior.')));
+  const go = el('button', 'ih-btn ih-btn-primary', $t('Abrir Seguridad'));
   go.type = 'button';
   go.onclick = openSecurity;
   const actions = el('div', 'ih-lock-actions');
@@ -131,22 +132,22 @@ function showOverlay(st = null) {
     const card = el('div', 'ih-lock-card');
     const icon = el('div', 'ih-lock-icon');
     icon.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
-    const title = el('h2', '', 'Historial bloqueado');
+    const title = el('h2', '', $t('Historial bloqueado'));
     title.id = 'ih-lock-title';
     const text = el('p', 'ih-lock-text', st && st.state === 'tampered'
-      ? 'La configuración del cifrado ha sido modificada (posible manipulación). Al desbloquear se comprueba con tu clave y, si se puede, se repara; mientras tanto no se guarda nada.'
-      : 'Tu historial está cifrado en este Mac. Desbloquéalo para buscar en él.');
-    const touchBtn = el('button', 'ih-btn ih-btn-primary', 'Desbloquear con Touch ID');
+      ? $t('La configuración del cifrado ha sido modificada (posible manipulación). Al desbloquear se comprueba con tu clave y, si se puede, se repara; mientras tanto no se guarda nada.')
+      : $t('Tu historial está cifrado en este Mac. Desbloquéalo para buscar en él.'));
+    const touchBtn = el('button', 'ih-btn ih-btn-primary', $t('Desbloquear con Touch ID'));
     touchBtn.type = 'button';
-    const recLink = el('button', 'ih-link', 'Usar contraseña de recuperación');
+    const recLink = el('button', 'ih-link', $t('Usar contraseña de recuperación'));
     recLink.type = 'button';
     const rec = el('div', 'ih-lock-rec');
     rec.hidden = true;
     const pw = el('input', 'ih-input');
     pw.type = 'password'; pw.autocomplete = 'current-password'; pw.spellcheck = false;
-    pw.placeholder = 'Contraseña de recuperación';
-    pw.setAttribute('aria-label', 'Contraseña de recuperación');
-    const recBtn = el('button', 'ih-btn', 'Desbloquear');
+    pw.placeholder = $t('Contraseña de recuperación');
+    pw.setAttribute('aria-label', $t('Contraseña de recuperación'));
+    const recBtn = el('button', 'ih-btn', $t('Desbloquear'));
     recBtn.type = 'button';
     rec.append(pw, recBtn);
     const msg = el('p', 'ih-msg');
@@ -157,10 +158,10 @@ function showOverlay(st = null) {
     card.append(icon, title, text, actions, rec);
     let full = null;
     if (isPopup()) {
-      full = el('button', 'ih-link', 'Desbloquear en la página completa ↗');
+      full = el('button', 'ih-link', $t('Desbloquear en la página completa ↗'));
       full.type = 'button';
       full.onclick = openFullPage;
-      const note = el('p', 'ih-lock-note', 'Si el diálogo de Touch ID cierra esta ventana, desbloquea en la página completa.');
+      const note = el('p', 'ih-lock-note', $t('Si el diálogo de Touch ID cierra esta ventana, desbloquea en la página completa.'));
       card.append(full, note);
     }
     card.append(msg);
@@ -179,7 +180,7 @@ function showOverlay(st = null) {
     touchBtn.onclick = async () => {
       if (busy) return;
       setBusy(true);
-      say('work', 'Esperando a Touch ID…');
+      say('work', $t('Esperando a Touch ID…'));
       const ctl = new AbortController();
       const timer = isPopup() ? setTimeout(() => ctl.abort(), POPUP_WAIT_MS) : 0;
       try {
@@ -188,7 +189,7 @@ function showOverlay(st = null) {
         afterUnlock();
       } catch (e) {
         console.warn('[Infinite History] desbloqueo con Touch ID:', e);
-        say('err', errText(e) + (isPopup() ? ' Prueba en la página completa.' : ''));
+        say('err', errText(e) + (isPopup() ? $t(' Prueba en la página completa.') : ''));
         if (full) full.classList.add('ih-link-strong');
       } finally { clearTimeout(timer); setBusy(false); }
     };
@@ -196,14 +197,14 @@ function showOverlay(st = null) {
     const tryRec = async () => {
       if (busy || !pw.value) return;
       setBusy(true);
-      say('work', 'Comprobando la contraseña…');
+      say('work', $t('Comprobando la contraseña…'));
       try {
         await unlockWithRecovery(pw.value);
         pw.value = '';
         done();
         afterUnlock();
       } catch (e) {
-        say('err', e && e.code === 'IH_BAD_PASSWORD' ? 'Contraseña incorrecta.' : errText(e));
+        say('err', e && e.code === 'IH_BAD_PASSWORD' ? $t('Contraseña incorrecta.') : errText(e));
         pw.select();
       } finally { setBusy(false); }
     };

@@ -23,6 +23,7 @@
 //
 // Ninguna función de aquí usa document/window: este módulo también lo carga el service worker (vía codec.js),
 // que solo necesita la clave pública del diario.
+import { $t } from '../i18n.js';
 import { getMeta, traceInfo, putCryptoMetaIf } from '../v3/store.js';
 import {
   AAD, CHECK_TEXT, importAes, open, seal, fromB64, toB64, fromUtf8, sameBytes, kekFromPrf, kekFromPassword,
@@ -44,14 +45,14 @@ const session = () => (typeof chrome !== 'undefined' && chrome.storage && chrome
 const localArea = () => (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) || null;
 
 const err = (code, msg) => Object.assign(new Error(msg), { code });
-export const MSG_MISSING = 'La configuración del cifrado ha desaparecido: posible manipulación.';
+export const MSG_MISSING = $t('La configuración del cifrado ha desaparecido: posible manipulación.');
 export function cryptoStateError(st) {
-  if (st && st.state === 'missing') return err('IH_CRYPTO_MISSING', MSG_MISSING + ' No se guarda ni se lee nada en claro: abre Seguridad.');
-  if (st && st.state === 'stale') return err('IH_CRYPTO_STALE', 'La configuración del cifrado es de una versión de prueba anterior (sin el vínculo de la clave pública del diario): hay que reactivar el cifrado en Seguridad.');
-  if (st && st.state === 'tampered') return err('IH_CRYPTO_TAMPERED', 'La configuración del cifrado ha sido modificada (posible manipulación): desbloquea para comprobarla y repararla. Mientras tanto no se guarda nada.');
-  return err('IH_CRYPTO', 'Estado del cifrado desconocido.');
+  if (st && st.state === 'missing') return err('IH_CRYPTO_MISSING', MSG_MISSING + $t(' No se guarda ni se lee nada en claro: abre Seguridad.'));
+  if (st && st.state === 'stale') return err('IH_CRYPTO_STALE', $t('La configuración del cifrado es de una versión de prueba anterior (sin el vínculo de la clave pública del diario): hay que reactivar el cifrado en Seguridad.'));
+  if (st && st.state === 'tampered') return err('IH_CRYPTO_TAMPERED', $t('La configuración del cifrado ha sido modificada (posible manipulación): desbloquea para comprobarla y repararla. Mientras tanto no se guarda nada.'));
+  return err('IH_CRYPTO', $t('Estado del cifrado desconocido.'));
 }
-const tamperError = (what) => err('IH_TAMPERED', `${what}: posible manipulación de la configuración del cifrado. No se desbloquea.`);
+const tamperError = (what) => err('IH_TAMPERED', $t`${what}: posible manipulación de la configuración del cifrado. No se desbloquea.`);
 
 // ---------- meta 'crypto' ----------
 let metaCache = null;          // solo se guarda en caché si existe (una vez configurado no desaparece)
@@ -64,7 +65,7 @@ export async function getCryptoMeta({ fresh = false } = {}) {
   const m = await getMeta('crypto');
   if (m && m.v !== 1 && m.v !== META_V) {
     metaCache = null;
-    throw new Error('Configuración de cifrado de una versión desconocida; actualiza la extensión.');
+    throw new Error($t('Configuración de cifrado de una versión desconocida; actualiza la extensión.'));
   }
   metaCache = m || null;
   return metaCache;
@@ -87,9 +88,9 @@ async function localGet(keys) {
 export async function findTraces() {
   const out = [];
   const l = await localGet([ENCRYPTED_AT_KEY, MIGRATED_KEY, PIN_KEY]);
-  if (l[ENCRYPTED_AT_KEY]) out.push('marca ' + ENCRYPTED_AT_KEY);
-  if (l[MIGRATED_KEY]) out.push('marca ' + MIGRATED_KEY);
-  if (l[PIN_KEY]) out.push('marca ' + PIN_KEY);
+  if (l[ENCRYPTED_AT_KEY]) out.push($t('marca ') + ENCRYPTED_AT_KEY);
+  if (l[MIGRATED_KEY]) out.push($t('marca ') + MIGRATED_KEY);
+  if (l[PIN_KEY]) out.push($t('marca ') + PIN_KEY);
   if (typeof indexedDB !== 'undefined') { try { out.push(...await traceInfo()); } catch (e) { console.warn('[Infinite History] rastros de cifrado:', e); } }
   return out;
 }
@@ -141,8 +142,8 @@ export async function journalPublicKey() {
   p = await pubFor(st.meta);
   const ok = await pinOk(p.hash);
   if (ok) return p.key;
-  if (ok === null) throw err('IH_JPUB_UNPINNED', 'Falta la huella fijada de la clave pública del diario (posible manipulación): no se sella nada hasta desbloquear.');
-  throw err('IH_JPUB_CHANGED', 'La clave pública del diario no es la fijada: posible manipulación. No se guarda la visita.');
+  if (ok === null) throw err('IH_JPUB_UNPINNED', $t('Falta la huella fijada de la clave pública del diario (posible manipulación): no se sella nada hasta desbloquear.'));
+  throw err('IH_JPUB_CHANGED', $t('La clave pública del diario no es la fijada: posible manipulación. No se guarda la visita.'));
 }
 
 // ---------- claves en memoria ----------
@@ -186,7 +187,7 @@ async function loadSession() {
   if (!isConfigured(meta)) return false;
   try {
     const dek = await importAes(fromB64(k.dek), false);
-    if (!(await openCheck(dek, meta))) throw new Error('la clave de la sesión no es la de este historial');
+    if (!(await openCheck(dek, meta))) throw new Error($t('la clave de la sesión no es la de este historial'));
     const jpriv = await importJournalPriv(fromB64(k.jpriv));
     const prev = [];
     for (const p of k.prev || []) prev.push(await importJournalPriv(fromB64(p)));
@@ -215,14 +216,14 @@ export async function isUnlocked() { return !!(await getKeys()); }
 // nunca se escribe con la DEK vieja (v0.10.2, N4).
 export async function getWriteKeys() {
   let k = await getKeys();
-  if (!k) throw err('IH_LOCKED', 'El historial está bloqueado: desbloquéalo para guardar.');
+  if (!k) throw err('IH_LOCKED', $t('El historial está bloqueado: desbloquéalo para guardar.'));
   const m = await getCryptoMeta({ fresh: true });
   const kg = (m && m.keyGen) || 0;
   if (k.keyGen === kg) return k;
   mem = null; memDekB64 = null;
   k = await getKeys();
   if (k && k.keyGen === kg) return k;
-  throw err('IH_STALE_KEYS', 'La clave del historial ha cambiado (rotación): bloquea y desbloquea de nuevo. No se ha guardado nada.');
+  throw err('IH_STALE_KEYS', $t('La clave del historial ha cambiado (rotación): bloquea y desbloquea de nuevo. No se ha guardado nada.'));
 }
 
 // Estado «migrado» autenticado (dentro del valor de comprobación, cifrado con la DEK): { migratedAt, jUpTo }.
@@ -259,7 +260,7 @@ export async function ensureUnlocked() {
 // Deja las claves desbloqueadas en la sesión y en memoria. dekRaw/pkcs8 (y prev) se sobrescriben con ceros.
 export async function adoptKeys(dekRaw, pkcs8, meta, { prev = [], keyGen } = {}) {
   const dek = await importAes(dekRaw, false);
-  if (meta && !(await openCheck(dek, meta))) throw new Error('La clave no corresponde a este historial.');
+  if (meta && !(await openCheck(dek, meta))) throw new Error($t('La clave no corresponde a este historial.'));
   if (!Number.isSafeInteger(keyGen)) keyGen = ((meta || await getCryptoMeta({ fresh: true }) || {}).keyGen) || 0;
   const jpriv = await importJournalPriv(pkcs8);
   const prevKeys = [];
@@ -294,14 +295,14 @@ async function openCheckWith(dek, box, hash) {
 // Devuelve { pkcs8, prev: [pkcs8…], auth, hash, jpub, fix, reasons }.
 export async function openJournalKeys(dekRaw, meta) {
   if (isStale(meta)) throw cryptoStateError({ state: 'stale' });
-  if (!isV2Like(meta)) throw new Error('El cifrado no está activado.');
+  if (!isV2Like(meta)) throw new Error($t('El cifrado no está activado.'));
   const dek = await importAes(dekRaw, false);
   const reasons = [], fix = {};
-  if (meta.v !== META_V) { reasons.push('el número de versión de la configuración se había cambiado'); fix.v = META_V; }
+  if (meta.v !== META_V) { reasons.push($t('el número de versión de la configuración se había cambiado')); fix.v = META_V; }
   let bound = null;
   if (meta.jbind) {
     try { bound = fromUtf8(await open(dek, meta.jbind, AAD.jbind)); if (!HEX64.test(bound)) bound = null; } catch { bound = null; }
-    if (!bound) reasons.push('la huella cifrada de la clave pública estaba dañada');
+    if (!bound) reasons.push($t('la huella cifrada de la clave pública estaba dañada'));
   }
   const cands = [];
   if (bound) cands.push(bound);
@@ -314,22 +315,22 @@ export async function openJournalKeys(dekRaw, meta) {
   }
   let auth = null, hash = null;
   for (const h of [...new Set(cands)]) { auth = await openCheckWith(dek, meta.check, h); if (auth) { hash = h; break; } }
-  if (!auth) throw tamperError('El valor de comprobación no se puede abrir con ninguna huella conocida de la clave pública');
+  if (!auth) throw tamperError($t('El valor de comprobación no se puede abrir con ninguna huella conocida de la clave pública'));
   let pkcs8;
   try { pkcs8 = await open(dek, meta.jprivEnc, AAD.jprivBound + hash); }
-  catch { throw tamperError('La clave privada del diario no corresponde a la huella autenticada'); }
+  catch { throw tamperError($t('La clave privada del diario no corresponde a la huella autenticada')); }
   const jpub = await journalPubFromPriv(pkcs8);
-  if (!jpub || await jpubHash(jpub) !== hash) { pkcs8.fill(0); throw tamperError('La clave privada del diario no corresponde a la huella autenticada'); }
-  if (!meta.jpub || !sameBytes(meta.jpub, jpub)) { reasons.push('la clave pública del diario se había cambiado'); fix.jpub = jpub; }
-  if (meta.jpubHash !== undefined && meta.jpubHash !== hash) { if (!fix.jpub) reasons.push('la huella en claro de la clave pública se había cambiado'); }
+  if (!jpub || await jpubHash(jpub) !== hash) { pkcs8.fill(0); throw tamperError($t('La clave privada del diario no corresponde a la huella autenticada')); }
+  if (!meta.jpub || !sameBytes(meta.jpub, jpub)) { reasons.push($t('la clave pública del diario se había cambiado')); fix.jpub = jpub; }
+  if (meta.jpubHash !== undefined && meta.jpubHash !== hash) { if (!fix.jpub) reasons.push($t('la huella en claro de la clave pública se había cambiado')); }
   if (meta.jpubHash !== hash) fix.jpubHash = hash;
   if (!bound) fix.jbind = await sealHex(dek, hash);
   const prev = [];
   for (const e of meta.jprivPrev || []) {
     let p;
     try { p = await open(dek, e.enc, AAD.jprivPrev + await jpubHash(e.jpub)); }
-    catch { throw tamperError('Una clave anterior del diario (rotación) no se puede abrir'); }
-    if (!(await journalPairMatches(p, e.jpub))) throw tamperError('Una clave anterior del diario (rotación) no cuadra');
+    catch { throw tamperError($t('Una clave anterior del diario (rotación) no se puede abrir')); }
+    if (!(await journalPairMatches(p, e.jpub))) throw tamperError($t('Una clave anterior del diario (rotación) no cuadra'));
     prev.push(p);
   }
   return { pkcs8, prev, auth, hash, jpub, fix, reasons };
@@ -352,7 +353,7 @@ async function finishUnlock(dekRaw, meta) {
     meta = await getCryptoMeta({ fresh: true });
   }
   const pin = await readPin();
-  if (pin && !pinAccepts(pin, keys.hash)) keys.reasons.push('la huella fijada de la clave pública se había cambiado');
+  if (pin && !pinAccepts(pin, keys.hash)) keys.reasons.push($t('la huella fijada de la clave pública se había cambiado'));
   if (keys.reasons.length) {
     const a = localArea();
     if (a) await a.set({ [REPAIR_KEY]: { at: Date.now(), reasons: keys.reasons } });
@@ -366,7 +367,7 @@ async function finishUnlock(dekRaw, meta) {
 // ---------- desbloqueo ----------
 // Salida PRF de la passkey (Touch ID). signal: AbortSignal opcional (para no esperar indefinidamente).
 export async function passkeyPrf(credId, prfSalt, { signal, timeout = 60000 } = {}) {
-  if (!globalThis.navigator || !navigator.credentials) throw new Error('Este navegador no permite usar passkeys aquí.');
+  if (!globalThis.navigator || !navigator.credentials) throw new Error($t('Este navegador no permite usar passkeys aquí.'));
   const as = await navigator.credentials.get({
     publicKey: {
       challenge: randomBytes(32),
@@ -379,7 +380,7 @@ export async function passkeyPrf(credId, prfSalt, { signal, timeout = 60000 } = 
   });
   const r = as && as.getClientExtensionResults ? as.getClientExtensionResults().prf : null;
   const first = r && r.results && r.results.first;
-  if (!first) throw Object.assign(new Error('Brave no ha devuelto la clave de la passkey (PRF).'), { code: 'IH_NO_PRF' });
+  if (!first) throw Object.assign(new Error($t('Brave no ha devuelto la clave de la passkey (PRF).')), { code: 'IH_NO_PRF' });
   return new Uint8Array(first);
 }
 
@@ -388,13 +389,13 @@ export async function passkeyPrf(credId, prfSalt, { signal, timeout = 60000 } = 
 export async function dekRawFromPasskey(opts = {}, meta = null) {
   meta = meta || await getCryptoMeta({ fresh: true });
   if (isStale(meta)) throw cryptoStateError({ state: 'stale' });
-  if (!isV2Like(meta)) throw new Error('El cifrado no está activado.');
-  if (!meta.credId || !meta.wrapPrf) throw new Error('No hay passkey registrada: usa la contraseña de recuperación.');
+  if (!isV2Like(meta)) throw new Error($t('El cifrado no está activado.'));
+  if (!meta.credId || !meta.wrapPrf) throw new Error($t('No hay passkey registrada: usa la contraseña de recuperación.'));
   const prf = await passkeyPrf(meta.credId, meta.prfSalt, opts);
   const kek = await kekFromPrf(prf, meta.prfSalt);
   let dekRaw;
   try { dekRaw = await open(kek, meta.wrapPrf, AAD.wrapPrf); }
-  catch { prf.fill(0); throw new Error('Esta passkey no abre este historial.'); }
+  catch { prf.fill(0); throw new Error($t('Esta passkey no abre este historial.')); }
   if (opts.keepPrf) return { dekRaw, prf };
   prf.fill(0);
   return dekRaw;
@@ -410,13 +411,13 @@ export async function unlockWithPasskey(opts = {}) {
 export async function unwrapWithPassword(password, kdf, wrapRec) {
   const kek = await kekFromPassword(password, kdf);
   try { return await open(kek, wrapRec, AAD.wrapRec); }
-  catch { throw Object.assign(new Error('Contraseña de recuperación incorrecta.'), { code: 'IH_BAD_PASSWORD' }); }
+  catch { throw Object.assign(new Error($t('Contraseña de recuperación incorrecta.')), { code: 'IH_BAD_PASSWORD' }); }
 }
 
 export async function unlockWithRecovery(password) {
   const meta = await getCryptoMeta({ fresh: true });
   if (isStale(meta)) throw cryptoStateError({ state: 'stale' });
-  if (!isV2Like(meta)) throw new Error('El cifrado no está activado.');
+  if (!isV2Like(meta)) throw new Error($t('El cifrado no está activado.'));
   const dekRaw = await unwrapWithPassword(password, meta.kdf, meta.wrapRec);
   return finishUnlock(dekRaw, meta);
 }

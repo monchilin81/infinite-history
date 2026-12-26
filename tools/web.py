@@ -62,7 +62,7 @@ def pagina(t, raiz):
   <link rel="stylesheet" href="{raiz}estilo.css">
   <meta property="og:title" content="Infinite History">
   <meta property="og:description" content="{t["og"]}">
-  <meta property="og:image" content="{WEB}img/significado-claro.png">
+  <meta property="og:image" content="{WEB}img/significado{t["img"]}-claro.png">
 </head>
 <body>
 <div class="envoltura">
@@ -89,7 +89,7 @@ def pagina(t, raiz):
 </div>
 
 <div class="captura">
-  {captura(raiz, "significado", t["alt1"], 860, 410)}
+  {captura(raiz, "significado" + t["img"], t["alt1"], 860, 410)}
   <p>{t["pie1"]}</p>
 </div>
 
@@ -110,8 +110,8 @@ def pagina(t, raiz):
 {extras}
     </ul>
     <div class="galeria">
-      <figure>{captura(raiz, "fechas", t["alt2"], 860, 545)}<figcaption>{t["alt2"]}</figcaption></figure>
-      <figure>{captura(raiz, "estadisticas", t["alt3"], 900, 560)}<figcaption>{t["alt3"]}</figcaption></figure>
+      <figure>{captura(raiz, "fechas" + t["img"], t["alt2"], 860, 545)}<figcaption>{t["alt2"]}</figcaption></figure>
+      <figure>{captura(raiz, "estadisticas" + t["img"], t["alt3"], 900, 560)}<figcaption>{t["alt3"]}</figcaption></figure>
     </div>
   </section>
 
@@ -127,6 +127,8 @@ def pagina(t, raiz):
 {instalar}
     </ol>
     <p class="aviso" style="margin-top:14px">{t["instalar_nota"]}</p>
+    <h3>{t["h_otro"]}</h3>
+    <p>{t["otro_eq"]}</p>
     <h3>{t["h_sig"]}</h3>
     <p>{t["sig"]}</p>
     <pre><code>bash tools/fetch-deps.sh</code></pre>
@@ -149,14 +151,14 @@ def pagina(t, raiz):
 '''
 
 EN = dict(
-    lang="en", otro="Español", otro_href="es/", otro_lang="es",
+    lang="en", img="-en", otro="Español", otro_href="es/", otro_lang="es",
     titulo="Infinite History: browser history that never expires",
     descripcion="Free, open-source extension for Brave that keeps your browsing history past the 90-day limit and lets you search it by words, dates or meaning. Everything stays on your computer.",
     og="Keep your browsing history past 90 days, and find any page again. Free, open source, local.",
     h1="History that never expires.",
     entrada="Your browser forgets every page after 90 days. Infinite History keeps them, and finds them again even when you don't remember the title.",
-    descargar="Download", estrella="Star on GitHub", nota="For Brave · Free · MIT license · Interface in Spanish for now",
-    alt1="Searching «luces verdes en el cielo» finds pages about auroras",
+    descargar="Download", estrella="Star on GitHub", nota="For Brave · Free · MIT license · English and Spanish",
+    alt1="Searching “green lights in the sky” finds pages about auroras",
     pie1="“Green lights in the sky” finds the pages about auroras. None of those words are in the titles.",
     h_por_que="Why it exists",
     por_que="Brave and the other Chromium browsers delete your history after 90 days. The article you read in spring is gone by autumn. And before that, you still have to remember the right words to find it.",
@@ -165,34 +167,36 @@ EN = dict(
     por_que_2="On the first run it also saves whatever your browser still remembers. Anything already deleted can't be recovered.",
     h_que="What it does",
     pasos=[("Keeps every visit", "With its real date and time, and how you got there. Nothing to do on your side."),
-           ("Finds it your way", "By words, even with typos. By date, in Spanish for now: “ayer”, “el verano pasado”. Or by describing it."),
+           ("Finds it your way", "By words, even with typos. By date: “yesterday”, “last summer”. Or by describing it."),
            ("Gives you the context", "What you opened right before and right after, and every day you went back.")],
     extras=["Statistics by day, hour and site", "Optional encryption with Touch ID", "Login tokens removed from links", "⌘⇧H or Ctrl+Shift+H to search"],
-    alt2="Dates in plain language: “wikipedia hace 7 meses” means “wikipedia 7 months ago”.", alt3="Statistics: your year at a glance.",
+    alt2="Dates the way you'd say them: “wikipedia 7 months ago”.", alt3="Statistics: your year at a glance.",
     h_privada="Private by design",
     privada="Everything stays on your computer. No account, no analytics, no servers. The extension's security policy blocks it from connecting to anything outside itself, and search by meaning runs on your own machine.",
-    privada_2="You can encrypt your history with Touch ID and a recovery password. It's off until you turn it on in <em>Seguridad</em>. Until then it's stored unencrypted in your browser profile, like your normal history.",
+    privada_2="You can encrypt your history with Touch ID and a recovery password. It's off until you turn it on in <em>Security</em>. Until then it's stored unencrypted in your browser profile, like your normal history.",
     h_instalar="Install",
     instalar=[f'<a href="{ZIP}">Download the zip</a> and unzip it somewhere you won\'t move it.',
               "Open <code>brave://extensions</code> and turn on <strong>Developer mode</strong>.",
               "Click <strong>Load unpacked</strong> and choose the <code>infinite-history</code> folder."],
-    instalar_nota="Removing the extension deletes the history it has saved. Export a copy first (needs encryption turned on). It also ran in Chrome for Testing, but it's made for Brave.",
+    instalar_nota="Removing the extension deletes the history it has saved. Export a backup first. It also ran in Chrome for Testing, but it's made for Brave.",
+    h_otro="On another computer",
+    otro_eq="Install it there the same way. To bring your history along, turn on encryption in <em>Security</em>, click <em>Export backup</em>, and open that file on the other computer with <em>Import backup</em> and your recovery password. Each computer keeps its own history, there is no sync.",
     h_sig="Search by meaning (optional)",
     sig="It uses EmbeddingGemma, a small language model that runs on your computer. Download it once, about 200 MB, by running this in the extension's folder:",
-    sig_2="Reload the extension, search for something, click <em>Activar búsqueda por significado</em> and then <em>Construir índice</em>.",
+    sig_2="Reload the extension, search for something, click <em>Turn on search by meaning</em>, then <em>1. Load model</em> and <em>3. Build index</em>.",
     h_open="Free and open source",
     open="Infinite History is free and MIT licensed. If it saves you a page, a star helps other people find it.",
     pie='Made by Monchilin (<a href="https://www.damianvidalc.com">damianvidalc.com</a>), a biomedical engineering student. The screenshots use made-up history.',
 )
 
 ES = dict(
-    lang="es", otro="English", otro_href="../", otro_lang="en",
+    lang="es", img="", otro="English", otro_href="../", otro_lang="en",
     titulo="Infinite History: el historial del navegador que no caduca",
     descripcion="Extensión gratis y open source para Brave que guarda tu historial más allá de los 90 días y te deja buscar por palabras, fechas o significado. Todo se queda en tu ordenador.",
     og="Guarda tu historial más allá de 90 días y vuelve a encontrar cualquier página. Gratis, open source y local.",
     h1="El historial que no caduca.",
     entrada="Tu navegador olvida cada página a los 90 días. Infinite History las guarda, y las encuentra aunque no te acuerdes del título.",
-    descargar="Descargar", estrella="Dale una estrella", nota="Para Brave · Gratis · Licencia MIT",
+    descargar="Descargar", estrella="Dale una estrella", nota="Para Brave · Gratis · Licencia MIT · Español e inglés",
     alt1="Buscar «luces verdes en el cielo» encuentra páginas sobre auroras",
     pie1="«Luces verdes en el cielo» encuentra las páginas de auroras. Ninguna de esas palabras está en los títulos.",
     h_por_que="Por qué existe",
@@ -213,10 +217,12 @@ ES = dict(
     instalar=[f'<a href="{ZIP}">Descarga el zip</a> y descomprímelo en una carpeta que no vayas a mover.',
               "Abre <code>brave://extensions</code> y activa el <strong>Modo de desarrollador</strong>.",
               "Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta <code>infinite-history</code>."],
-    instalar_nota="Si quitas la extensión, se borra el historial que ha guardado. Exporta antes una copia (hace falta tener el cifrado activado). También ha funcionado en Chrome for Testing, pero está hecha para Brave.",
+    instalar_nota="Si quitas la extensión, se borra el historial que ha guardado. Exporta antes una copia. También ha funcionado en Chrome for Testing, pero está hecha para Brave.",
+    h_otro="En otro ordenador",
+    otro_eq="Se instala igual. Para llevarte tu historial, activa el cifrado en <em>Seguridad</em>, pulsa <em>Exportar copia</em> y abre ese archivo en el otro ordenador con <em>Importar copia</em> y tu contraseña de recuperación. Cada ordenador guarda su propio historial, no se sincronizan.",
     h_sig="Búsqueda por significado (opcional)",
     sig="Usa EmbeddingGemma, un modelo de lenguaje pequeño que funciona en tu ordenador. Se descarga una vez, unos 200 MB, ejecutando esto en la carpeta de la extensión:",
-    sig_2="Recarga la extensión, busca algo, pulsa <em>Activar búsqueda por significado</em> y luego <em>Construir índice</em>.",
+    sig_2="Recarga la extensión, busca algo, pulsa <em>Activar búsqueda por significado</em> y luego <em>1. Cargar modelo</em> y <em>3. Construir índice</em>.",
     h_open="Gratis y open source",
     open="Infinite History es gratis y tiene licencia MIT. Si te salva una página, una estrella ayuda a que la encuentre más gente.",
     pie='Hecha por Monchilin (<a href="https://www.damianvidalc.com">damianvidalc.com</a>), estudiante de Ingeniería Biomédica. Las capturas usan un historial inventado.',

@@ -1,5 +1,6 @@
 // ui/core.js — datos y búsqueda para la ventana flotante y la página completa.
 // El modelo de significado (200 MB) solo se carga cuando hace falta (import dinámico).
+import { $t } from '../i18n.js';
 import { loadModel, compactIfNeeded } from '../v3/store.js';
 import { TR } from '../v3/model.js';
 import { buildSearchIndex, parseQuery, search } from '../search/engine.js';
@@ -12,7 +13,7 @@ import { ensureUnlocked as keyState } from '../sec/keys.js';
 // desbloqueo con sec/lock-ui.js).
 async function assertReadable() {
   const st = await keyState();
-  if (st.configured && !st.unlocked) throw Object.assign(new Error('El historial está bloqueado.'), { code: 'IH_LOCKED' });
+  if (st.configured && !st.unlocked) throw Object.assign(new Error($t('El historial está bloqueado.')), { code: 'IH_LOCKED' });
 }
 
 // Con tantos registros del diario aplicados sobre la caché, se vuelve a guardar (si no, se aplican al abrir).
@@ -26,7 +27,7 @@ export function loadFullModel() {
   if (!modelP) modelP = (async () => {
     await assertReadable();
     const r = await loadModel();
-    if (!r.model) throw new Error('No hay datos v3 todavía. Abre verify.html y pulsa «Construir v3».');
+    if (!r.model) throw new Error($t('No hay datos v3 todavía. Abre verify.html y pulsa «Construir v3».'));
     return r;
   })();
   modelP.catch(() => { modelP = null; });
@@ -79,7 +80,7 @@ export function loadData({ quick = false } = {}) {
 // Si esta apertura ya tuvo que cargar el modelo completo (sin caché), no se compacta ahora: serían dos
 // copias del historial en memoria a la vez; se hará la próxima vez.
 export async function compactInBackground(data) {
-  if (!data || data.from !== 'cache') return { compacted: false, reason: 'Esta vez se cargó el modelo completo: se compactará en la próxima apertura' };
+  if (!data || data.from !== 'cache') return { compacted: false, reason: $t('Esta vez se cargó el modelo completo: se compactará en la próxima apertura') };
   await saveSearchCache(data.sidx, data.gen, data.upTo).catch((e) => console.warn('[Infinite History] caché de búsqueda:', e));
   return compactIfNeeded({ maxKey: data.upTo, after: (prevGen, newMeta) => followCompaction(prevGen, newMeta) });
 }
@@ -155,11 +156,11 @@ function howArrived(model, c, v) {
     if (q) return { kind: 'search', text: q, url: p.url };
     return { kind: 'page', text: p.title || p.url, url: p.url, page: src[1] };
   }
-  if (tr === TR.typed) return { kind: 'typed', text: 'Escribiste la dirección' };
-  if (tr === TR.auto_bookmark) return { kind: 'bookmark', text: 'Desde un marcador' };
-  if (tr === TR.generated || tr === TR.keyword) return { kind: 'omnibox', text: 'Desde la barra de direcciones' };
-  if (tr === TR.reload) return { kind: 'reload', text: 'Recargaste la página' };
-  if (tr === TR.form_submit) return { kind: 'form', text: 'Al enviar un formulario' };
+  if (tr === TR.typed) return { kind: 'typed', text: $t('Escribiste la dirección') };
+  if (tr === TR.auto_bookmark) return { kind: 'bookmark', text: $t('Desde un marcador') };
+  if (tr === TR.generated || tr === TR.keyword) return { kind: 'omnibox', text: $t('Desde la barra de direcciones') };
+  if (tr === TR.reload) return { kind: 'reload', text: $t('Recargaste la página') };
+  if (tr === TR.form_submit) return { kind: 'form', text: $t('Al enviar un formulario') };
   return null;
 }
 

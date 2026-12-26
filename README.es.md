@@ -30,6 +30,8 @@
 - **Contexto**: cómo llegaste a una página, y qué abriste antes y después.
 - **Estadísticas** por día, hora y web.
 
+En español y en inglés, según el idioma de tu navegador.
+
 ## Instalarla
 
 1. [Descarga el zip](https://github.com/monchilin81/infinite-history/releases/latest/download/infinite-history.zip) y descomprímelo en una carpeta que no vayas a mover.
@@ -39,7 +41,21 @@
 Se abre desde su icono, o con `⌘⇧H` / `Ctrl+Shift+H`.
 
 > [!WARNING]
-> Si quitas la extensión, se borra el historial que ha guardado. Exporta antes una copia (hace falta tener el cifrado activado).
+> Si quitas la extensión, se borra el historial que ha guardado. Exporta antes una copia.
+
+### Llevar tu historial a otro ordenador
+
+Cada ordenador guarda su propio historial. No se sincronizan, pero puedes llevártelo:
+
+1. En el ordenador antiguo, entra en **Seguridad** y activa el cifrado. Guarda la contraseña de recuperación, te hará falta.
+2. En el buscador, pulsa **Exportar copia** y pasa ese archivo al ordenador nuevo.
+3. Instala allí la extensión, pulsa **Importar copia**, elige el archivo y escribe la contraseña de recuperación.
+
+Al importar se fusiona: no se borra ni se duplica nada, así que puedes repetirlo cuando quieras. El cifrado se activa aparte en cada ordenador.
+
+### Actualizarla
+
+Descarga el zip nuevo, sustituye los archivos dentro de la misma carpeta y pulsa el botón de recargar en `brave://extensions`. Tu historial se queda. No quites la extensión.
 
 ### Búsqueda por significado (opcional)
 
@@ -49,7 +65,7 @@ En la carpeta de la extensión, descarga el modelo una vez (unos 200 MB):
 bash tools/fetch-deps.sh
 ```
 
-Recarga la extensión, busca algo, pulsa **Activar búsqueda por significado** y luego **Construir índice**.
+Recarga la extensión, busca algo, pulsa **Activar búsqueda por significado** y luego **1. Cargar modelo** y **3. Construir índice**.
 
 ## Privada de verdad
 
@@ -62,7 +78,7 @@ El cifrado no ha pasado una auditoría externa. Se ha usado con Touch ID en un M
 
 ## Desarrollo
 
-JavaScript sin compilar. El código y los comentarios están en español.
+JavaScript sin compilar. El código y los comentarios están en español. Los textos en inglés están en `i18n-en.js`.
 
 ```sh
 git clone https://github.com/monchilin81/infinite-history

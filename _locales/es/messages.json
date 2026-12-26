@@ -1,0 +1,11 @@
+{
+  "description": {
+    "message": "El historial de Brave sin el límite de 90 días. Búscalo por palabras, fechas o significado, todo en tu ordenador."
+  },
+  "actionTitle": {
+    "message": "Historial infinito (página completa)"
+  },
+  "openHistory": {
+    "message": "Buscar en el historial (ventana flotante)"
+  }
+}

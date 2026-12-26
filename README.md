@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <picture><source srcset="docs/img/significado-oscuro.png" media="(prefers-color-scheme: dark)"><img src="docs/img/significado-claro.png" width="720" alt="Searching for green lights in the sky finds pages about auroras"></picture>
+  <picture><source srcset="docs/img/significado-en-oscuro.png" media="(prefers-color-scheme: dark)"><img src="docs/img/significado-en-claro.png" width="720" alt="Searching for green lights in the sky finds pages about auroras"></picture>
 </p>
 
 <p align="center"><sub>“Green lights in the sky” finds the pages about auroras. None of those words are in the titles.</sub></p>
@@ -25,12 +25,12 @@
 
 - **Keeps every visit** from the day you install it, plus whatever your browser still remembers.
 - **Search by words**, typos included, or with `"exact phrase"`, `-exclude` and `site:`.
-- **Search by date**: *ayer*, *el verano pasado*, *los lunes por la noche*.
+- **Search by date**: *yesterday*, *last summer*, *on Mondays at night*.
 - **Search by meaning**: describe the page. Optional, runs on your computer.
 - **Context**: how you got to a page, and what you opened before and after.
 - **Statistics** by day, hour and site.
 
-The interface and the date search are in Spanish for now.
+In English and Spanish. It follows your browser's language.
 
 ## Install
 
@@ -41,7 +41,21 @@ The interface and the date search are in Spanish for now.
 Open it from its icon, or with `⌘⇧H` / `Ctrl+Shift+H`.
 
 > [!WARNING]
-> Removing the extension deletes the history it has saved. Export a copy first (needs encryption turned on).
+> Removing the extension deletes the history it has saved. Export a backup first.
+
+### Move your history to another computer
+
+Each computer keeps its own history. There is no sync, but you can carry it over:
+
+1. On the old computer, open **Security** and turn on encryption. Save the recovery password: you'll need it.
+2. On the search page, click **Export backup** and copy that file to the new computer.
+3. Install the extension there, click **Import backup**, choose the file and enter the recovery password.
+
+Importing merges: nothing is deleted or duplicated, so you can repeat it whenever you like. Encryption is turned on separately on each computer.
+
+### Update
+
+Download the new zip, replace the files inside the same folder and press the reload button in `brave://extensions`. Your history stays. Don't remove the extension.
 
 ### Search by meaning (optional)
 
@@ -51,20 +65,20 @@ In the extension's folder, download the model once (about 200 MB):
 bash tools/fetch-deps.sh
 ```
 
-Reload the extension, search for something, click **Activar búsqueda por significado**, then **Construir índice**.
+Reload the extension, search for something, click **Turn on search by meaning**, then **1. Load model** and **3. Build index**.
 
 ## Private by design
 
 - **Nothing leaves your computer.** No account, no analytics, no servers. The extension's security policy only allows connections to its own files.
 - **Links are cleaned before saving**: login tokens, signatures and one-time codes are removed.
-- **Encryption is optional.** AES-256-GCM, unlocked with Touch ID or a recovery password. Until you turn it on in *Seguridad*, history is stored unencrypted in your browser profile, like your normal history.
+- **Encryption is optional.** AES-256-GCM, unlocked with Touch ID or a recovery password. Until you turn it on in *Security*, history is stored unencrypted in your browser profile, like your normal history.
 - **It never deletes anything from your browser's history.** It only reads it.
 
 The encryption hasn't had an external audit. It has been used with Touch ID on a Mac, not with Windows Hello.
 
 ## Develop
 
-Plain JavaScript, no build step. Code and comments are in Spanish.
+Plain JavaScript, no build step. Code and comments are in Spanish. The English texts are in `i18n-en.js`.
 
 ```sh
 git clone https://github.com/monchilin81/infinite-history
