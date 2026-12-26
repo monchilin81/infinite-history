@@ -453,6 +453,7 @@ console.log('\n— M9: limpieza reanudable —');
   const a = await SC.resumePendingCleanup();
   const m = raw('meta').get('crypto');
   check('M9b. al volver: se borra la v2, legacyDeletedAt y limpieza de chrome.storage.local', !fake.dbs.has('infinite_history') && m.legacyDeletedAt && m.localCleanedAt && !(await local.get('viejo_historial')).viejo_historial, JSON.stringify(a));
+  check('M9b2. restos sin cifrar: limpieza hecha, marcada y sin dejar la base de relleno', a.scrubbed === true && !a.scrubError && !fake.dbs.has('ih3-relleno') && (await local.get('ih.scrubbedAt'))['ih.scrubbedAt'] > 0, JSON.stringify(a));
   const before = dbBytes();
   const b = await SC.resumePendingCleanup();
   check('M9c. idempotente: la segunda vez no hace nada', Object.keys(b).length === 0 && sameDB(before, dbBytes()));

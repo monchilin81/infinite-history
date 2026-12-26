@@ -62,7 +62,7 @@ const STEPS = [
   { id: 'f', title: $t('Comprobación'),
     text: $t('Se vuelve a leer y descifrar todo (páginas, visitas, diario e índice de significado) y se compara con lo de antes.') },
   { id: 'g', title: $t('Borrar lo antiguo en claro'),
-    text: $t('Solo si la comprobación cuadra: se borra la base antigua sin cifrar y cualquier resto del historial en el almacenamiento de la extensión.') },
+    text: $t('Solo si la comprobación cuadra: se borran la base antigua sin cifrar y los restos sin cifrar que queden en los archivos de la extensión.') },
 ];
 
 let W = null;
@@ -336,6 +336,7 @@ function stepG() {
     const n = r.cleaned ? r.cleaned.removed.length : 0;
     W.st.g = 'ok';
     W.out.g = { kind: 'ok', text: $t`Base antigua borrada.${n ? $t` Restos del historial borrados del almacenamiento de la extensión: ${n}.` : $t(' No había restos del historial en el almacenamiento de la extensión.')}` };
+    if (r.scrubError) W.out.g = { kind: 'warn', text: $t`Base antigua borrada, pero pueden quedar restos sin cifrar en los archivos internos (${r.scrubError}). Se volverá a intentar solo la próxima vez que desbloquees.` };
     renderWizard();
   };
   if (running) return run();

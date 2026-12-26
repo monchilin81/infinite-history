@@ -26,6 +26,7 @@
 //     passkeyAt, recoveryChangedAt, legacyDeletedAt, localCleanedAt }
 // La meta v1 (v0.10.0, sin el vínculo de la pública) se trata como «hay que reactivar» (sec/keys.js).
 import { $t } from '../i18n.js';
+import { scrubLeftovers } from './scrub.js';
 import {
   openV3, loadModel, saveSnapshot, readJournal, getMeta, compactIfNeeded, quarantineJournal, listQuarantine,
   putCryptoMetaIf, appendJournal,
@@ -463,7 +464,7 @@ export async function cleanLocalStorage(area = localArea()) {
 
 // M9: termina (idempotente) lo que el paso g dejara a medias si se cerró la pestaña: si la v2 está marcada como
 // borrada pero sigue existiendo, se vuelve a pedir el borrado; con la v2 ya borrada, legacyDeletedAt en la meta;
-// después, la limpieza de chrome.storage.local y localCleanedAt. Se llama al abrir seguridad.html y al desbloquear.
+// después, la limpieza de chrome.storage.local y localCleanedAt, y los restos en los archivos internos (scrub.js). Se llama al abrir seguridad.html y al desbloquear.
 export async function resumePendingCleanup() {
   const local = localArea();
   const out = {};
@@ -487,6 +488,12 @@ export async function resumePendingCleanup() {
   if (cm2.legacyDeletedAt && !cm2.localCleanedAt) {
     out.cleaned = await cleanLocalStorage(local);
     await markCryptoMeta({ localCleanedAt: Date.now() });
+  }
+  // Con todo ya cifrado y lo antiguo borrado: fuera también los restos en los archivos internos de la base.
+  // Si falla, no estropea lo demás: se avisa y se reintenta en el próximo desbloqueo.
+  if (cm2.legacyDeletedAt) {
+    try { if (await scrubLeftovers(local)) out.scrubbed = true; }
+    catch (e) { out.scrubError = String(e && e.message ? e.message : e); console.warn('[Infinite History] restos sin cifrar, limpieza pendiente:', e); }
   }
   return out;
 }

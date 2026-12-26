@@ -128,6 +128,7 @@ class FakeDB {
   createObjectStore(name, { keyPath = null, autoIncrement = false } = {}) {
     this.rec.stores.set(name, { keyPath, autoIncrement, data: new Map(), next: 1 });
   }
+  close() {}
   transaction(names, mode = 'readonly') {
     names = Array.isArray(names) ? names : [names];
     const tx = new FakeTx(this.factory, this.rec, names, mode);

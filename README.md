@@ -5,8 +5,8 @@
 <h1 align="center">Infinite History</h1>
 
 <p align="center">
-  Browser history that never expires.<br>
-  A free, open-source extension for Brave that keeps every page past the 90-day limit, and finds it again.
+  Your browser history, encrypted on your device.<br>
+  Let the browser delete its copy. Keep yours, where infostealers can't read it.
 </p>
 
 <p align="center">
@@ -21,12 +21,25 @@
 
 <p align="center"><sub>“Green lights in the sky” finds the pages about auroras. None of those words are in the titles.</sub></p>
 
+## Why
+
+Infostealers are malware that copy your browser's files. Your history is one of those files, and it isn't encrypted: [known families such as Vidar](https://attack.mitre.org/techniques/T1217/) take it. Brave can now keep history forever, but that only makes the unencrypted file bigger.
+
+Infinite History splits the two:
+
+| | Your browser | Infinite History |
+| --- | --- | --- |
+| **Keeps** | The last week, then deletes it | Everything |
+| **On disk** | Not encrypted | AES-256-GCM |
+| **If someone copies the files** | They read your last week | They get unreadable data |
+
+You unlock it with Touch ID or a recovery password. It locks itself when your screen locks or after 30 minutes without use, and it keeps saving visits, encrypted, while locked.
+
 ## What it does
 
-- **Keeps every visit** from the day you install it, plus whatever your browser still remembers.
-- **Search by words**, typos included, or with `"exact phrase"`, `-exclude` and `site:`.
-- **Search by date**: *yesterday*, *last summer*, *on Mondays at night*.
-- **Search by meaning**: describe the page. Optional, runs on your computer.
+- **Encrypts everything it stores**: addresses, titles, dates, search index and backups.
+- **Doesn't depend on the browser's history.** Delete it there and it stays here.
+- **Search** by words, by date (*last summer*, *on Mondays at night*) or by meaning: describe the page.
 - **Context**: how you got to a page, and what you opened before and after.
 - **Statistics** by day, hour and site.
 
@@ -37,6 +50,8 @@ In English and Spanish. It follows your browser's language.
 1. [Download the zip](https://github.com/monchilin81/infinite-history/releases/latest/download/infinite-history.zip) and unzip it somewhere you won't move it.
 2. Open `brave://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `infinite-history` folder.
+4. **Turn on encryption**: open the extension from its icon, go to **Security** and follow the steps. Until you do, history is stored unencrypted, like the browser's.
+5. In **Security**, click **Check now**. When it finishes, set *Settings → Privacy and security → Local history retention* to **1 week** in Brave.
 
 Open it from its icon, or with `⌘⇧H` / `Ctrl+Shift+H`.
 
@@ -67,14 +82,19 @@ bash tools/fetch-deps.sh
 
 Reload the extension, search for something, click **Turn on search by meaning**, then **1. Load model** and **3. Build index**.
 
-## Private by design
+## What it protects, and what it doesn't
 
-- **Nothing leaves your computer.** No account, no analytics, no servers. The extension's security policy only allows connections to its own files.
-- **Links are cleaned before saving**: login tokens, signatures and one-time codes are removed.
-- **Encryption is optional.** AES-256-GCM, unlocked with Touch ID or a recovery password. Until you turn it on in *Security*, history is stored unencrypted in your browser profile, like your normal history.
-- **It never deletes anything from your browser's history.** It only reads it.
+**It protects** the history at rest: if malware or a person copies your browser profile while the extension is locked, they can't read it without your Touch ID or your recovery password.
+
+**It doesn't protect:**
+
+- Against malware that is running while you have it unlocked, or a keylogger that captures your recovery password. It isn't an antivirus.
+- What your browser still keeps: the last week of history, open tabs, cache, cookies and passwords.
+- Copies of your history that were stolen or synced before.
 
 The encryption hasn't had an external audit. It has been used with Touch ID on a Mac, not with Windows Hello.
+
+**Nothing leaves your computer.** No account, no analytics, no servers. The security policy only allows connections to the extension's own files. Login tokens, signatures and one-time codes are removed from links before saving. It never deletes anything from your browser's history, that's Brave's own setting.
 
 ## Develop
 
