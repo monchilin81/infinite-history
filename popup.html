@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Historial infinito</title>
+<link rel="stylesheet" href="ui/ui.css">
+</head>
+<body data-mode="popup">
+<main class="panel">
+  <div class="searchbar">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Busca o descríbelo…" aria-label="Buscar en el historial">
+    <button class="iconbtn" id="helpBtn" title="Cómo buscar" aria-label="Ayuda">?</button>
+  </div>
+  <div class="chips" id="chips" hidden></div>
+  <div class="help" id="help" hidden></div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <ul class="results" id="results" role="listbox"></ul>
+  <button class="more" id="more" hidden>Ver más</button>
+  <footer class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>↵</kbd> <kbd>→</kbd> detalles</span><button id="openFull">Página completa ↗</button></footer>
+</main>
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Verificación v3 — Infinite History</title>
+<style>
+  body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; max-width: 720px; margin: 48px auto; padding: 0 20px; color: #1d1d1f; }
+  h1 { font-size: 22px; font-weight: 600; color: #0F4C81; }
+  button { font: inherit; padding: 8px 16px; margin: 6px 8px 6px 0; border-radius: 8px; border: 1px solid #0F4C81; background: #0F4C81; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #log { margin-top: 20px; padding: 14px 16px; background: #DCE6F2; border-radius: 10px; font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  .ok, .ko, .info { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  .ok { background: #2e7d32; } .ko { background: #c62828; } .info { background: #0F4C81; }
+</style>
+</head>
+<body>
+<h1>Verificación del almacenamiento v3</h1>
+<p>«1. Construir v3» solo sirve para crearla la PRIMERA vez: si ya existe, se niega (reconstruirla cambiaría el orden de las páginas y perdería lo importado). «2. Comprobar» compara la v3 con la base v2. Ninguno de los dos borra ni cambia la v2. Con el cifrado activado (seguridad.html) la v2 se borra: entonces «Comprobar» lo dice y no la vuelve a crear.</p>
+<p><button id="build">1. Construir v3</button><button id="check">2. Comprobar</button></p>
+<div id="log">Listo.</div>
+<script type="module" src="verify.js"></script>
+</body>
+</html>

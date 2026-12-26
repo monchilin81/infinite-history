@@ -1,0 +1,97 @@
+/* Infinite History: web de una página, sin fuentes externas ni analítica. */
+:root {
+  --fondo: #fbfbfd; --texto: #1d1d1f; --suave: #6e6e73; --linea: #e5e5ea; --tarjeta: #ffffff;
+  --acento: #0f6e56; --acento-hover: #0b5744; --sobre-acento: #fff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fondo: #0f1013; --texto: #f2f2f4; --suave: #9a9aa2; --linea: #26272c; --tarjeta: #17181c; --acento: #3dbb93; --acento-hover: #62d0ad; --sobre-acento: #06251c; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--texto);
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--acento); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.envoltura { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--texto); }
+.marca:hover { text-decoration: none; }
+.marca img { width: 30px; height: 30px; }
+nav { display: flex; align-items: center; gap: 18px; font-size: 15px; }
+nav a { color: var(--suave); }
+
+.portada { padding: 72px 0 40px; }
+.portada img.icono { width: 84px; height: 84px; }
+h1 { font-size: 56px; line-height: 1.05; letter-spacing: -0.03em; margin: 18px 0 18px; }
+.entrada { font-size: 20px; color: var(--suave); margin: 0 0 30px; max-width: 34em; }
+.botones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.boton {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 22px;
+  font-weight: 600; font-size: 16px; border: 1px solid var(--linea); color: var(--texto); background: var(--tarjeta);
+}
+.boton:hover { text-decoration: none; border-color: var(--suave); }
+.boton.principal { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.boton.principal:hover { background: var(--acento-hover); border-color: var(--acento-hover); }
+.boton .cuenta { font-variant-numeric: tabular-nums; color: var(--suave); font-weight: 500; padding-left: 8px; border-left: 1px solid var(--linea); }
+.boton .cuenta:empty { display: none; }
+.nota { font-size: 14px; color: var(--suave); margin-top: 14px; }
+
+/* Capturas con las esquinas transparentes: la sombra sigue su forma. */
+.captura { max-width: 908px; margin: 16px auto 40px; padding: 0 24px; }
+.captura img, .galeria img { width: 100%; height: auto; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.06)) drop-shadow(0 10px 24px rgba(0,0,0,.10)); }
+.captura p, .galeria figcaption { font-size: 14px; color: var(--suave); margin: 12px 0 0; }
+.captura p { text-align: center; }
+.galeria { display: grid; gap: 28px; margin-top: 28px; }
+.galeria figure { margin: 0; }
+@media (prefers-color-scheme: dark) { .captura img, .galeria img { filter: drop-shadow(0 10px 24px rgba(0,0,0,.55)); } }
+
+section { padding: 36px 0; border-top: 1px solid var(--linea); }
+h2 { font-size: 24px; letter-spacing: -0.015em; margin: 0 0 12px; }
+section p { margin: 0 0 12px; }
+ol.pasos { padding-left: 22px; margin: 0; }
+ol.pasos li { padding: 4px 0; }
+code, kbd { font: 15px ui-monospace, "SF Mono", Menlo, monospace; }
+footer { border-top: 1px solid var(--linea); padding: 28px 0 48px; font-size: 14px; color: var(--suave); }
+
+@media (max-width: 600px) {
+  h1 { font-size: 42px; }
+  .entrada { font-size: 18px; }
+  .portada { padding-top: 40px; }
+}
+
+/* Iconos de trazo */
+.ico { width: 22px; height: 22px; flex: none; }
+.ico.grande { width: 30px; height: 30px; color: var(--acento); }
+.ico.peq { width: 18px; height: 18px; color: var(--acento); }
+
+/* Qué hace: tres pasos */
+.pasos-visuales { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pasos-visuales li { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 16px; padding: 18px 16px; position: relative; }
+.paso-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--acento) 12%, transparent); }
+.num { position: absolute; top: 14px; right: 16px; font-size: 14px; font-weight: 600; color: var(--suave); }
+.pasos-visuales h3 { font-size: 17px; margin: 14px 0 4px; letter-spacing: -0.01em; }
+.pasos-visuales p { font-size: 15px; color: var(--suave); margin: 0; }
+.extras { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.extras li { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; padding: 7px 14px 7px 10px; border: 1px solid var(--linea); border-radius: 18px; background: var(--tarjeta); }
+
+/* Por qué: 90 días frente a todo */
+.tiempo { margin: 12px 0 18px; }
+.tiempo svg { width: 100%; height: auto; display: block; }
+.t-nav { fill: var(--suave); opacity: .55; }
+.t-perdido { fill: none; stroke: var(--suave); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: .6; }
+.t-ext { fill: var(--acento); }
+.t-etq { font-size: 15px; font-weight: 600; fill: var(--texto); }
+.t-nota { font-size: 13px; fill: var(--suave); }
+.aviso { font-size: 15px; color: var(--suave); }
+pre { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; padding: 12px 16px; overflow-x: auto; margin: 10px 0; }
+pre code { font-size: 14px; }
+
+@media (max-width: 640px) {
+  .pasos-visuales { grid-template-columns: 1fr; }
+  .t-etq { font-size: 21px; } .t-nota { font-size: 19px; }
+}

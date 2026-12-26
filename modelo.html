@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modelo e índice — Infinite History</title>
+<style>
+  body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; max-width: 760px; margin: 48px auto; padding: 0 20px; color: #1d1d1f; }
+  h1 { font-size: 22px; font-weight: 600; color: #0F4C81; }
+  button { font: inherit; padding: 8px 16px; margin: 6px 8px 6px 0; border-radius: 8px; border: 1px solid #0F4C81; background: #0F4C81; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  input { font: inherit; padding: 8px 12px; width: 60%; border-radius: 8px; border: 1px solid #b8c7da; }
+  #log { margin-top: 20px; padding: 14px 16px; background: #DCE6F2; border-radius: 10px; font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  .ok, .ko, .info { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  .ok { background: #2e7d32; } .ko { background: #c62828; } .info { background: #0F4C81; }
+  .dots { display: inline-flex; gap: 5px; margin-right: 10px; vertical-align: middle; }
+  .dots span { width: 7px; height: 7px; border-radius: 50%; background: #0F4C81; animation: p 1s infinite ease-in-out; }
+  .dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes p { 0%, 80%, 100% { opacity: .25; transform: scale(.75); } 40% { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: .6; } }
+</style>
+</head>
+<body>
+<h1>Modelo (EmbeddingGemma) e índice por significado</h1>
+<p>Todo se calcula en tu ordenador y el modelo no se conecta a internet. Es opcional: antes hay que descargar el modelo (unos 200 MB) con <code>bash tools/fetch-deps.sh</code> desde la carpeta de la extensión y recargarla.</p>
+<p><button id="load">1. Cargar modelo</button><button id="test">2. Prueba rápida</button><button id="build">3. Construir índice</button></p>
+<p><input id="q" placeholder="4. Busca: palabras, operadores, fechas («ayer», «en marzo») o descríbelo…"> <button id="go">Buscar</button></p>
+<div id="log">Listo.</div>
+<script type="module" src="modelo.js"></script>
+</body>
+</html>
