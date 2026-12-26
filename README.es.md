@@ -47,7 +47,7 @@ En español y en inglés, según el idioma de tu navegador.
 
 ## Instalarla
 
-1. [Descarga el zip](https://github.com/monchilin81/infinite-history/releases/latest/download/infinite-history.zip) y descomprímelo en una carpeta que no vayas a mover.
+1. [Descarga el zip](https://github.com/monchilin81/infinite-history/releases/latest/download/infinite-history.zip) y descomprímelo en una carpeta fija. **No muevas ni borres esa carpeta**: Brave usa la extensión desde ahí. El zip sí lo puedes borrar.
 2. Abre `brave://extensions` y activa el **Modo de desarrollador**.
 3. Pulsa **Cargar descomprimida** y elige la carpeta `infinite-history`.
 4. **Activa el cifrado**: abre la extensión desde su icono, entra en **Seguridad** y sigue los pasos. Hasta entonces, el historial se guarda sin cifrar, como el del navegador.
