@@ -443,6 +443,21 @@ console.log('\n— 6. Copias cifradas —');
   const w = await BF.writeEncryptedBackup(handle, model);
   const strip = (t) => { const o = JSON.parse(t); delete o.exported_at; delete o.app_version; return JSON.stringify(o); };
   check('writeEncryptedBackup escribe la copia cifrada y comprobada', written && JSON.parse(written).enc === 'aesgcm-v1' && w.counts.pages === model.pages.length && strip(await B.decryptBackup(JSON.parse(written), { dek })) === strip(plain));
+  // Sin showSaveFilePicker (Brave de fábrica): descarga normal, y solo vale el archivo exacto
+  {
+    const hadSelf = 'self' in globalThis, hadDoc = 'document' in globalThis, oldDoc = globalThis.document, oldCreate = URL.createObjectURL, oldTimeout = globalThis.setTimeout;
+    let blob = null, link = null, clicks = 0;
+    if (!hadSelf) globalThis.self = globalThis;
+    globalThis.document = { createElement: () => (link = { click() { clicks++; }, remove() {} }), body: { append() {} } };
+    URL.createObjectURL = (b) => { blob = b; return 'blob:prueba'; };
+    globalThis.setTimeout = () => 0;
+    let h, r;
+    try { h = await BF.pickBackupFile('copia.json'); r = await BF.writeEncryptedBackup(h, model); }
+    finally { URL.createObjectURL = oldCreate; globalThis.setTimeout = oldTimeout; if (hadDoc) globalThis.document = oldDoc; else delete globalThis.document; if (!hadSelf) delete globalThis.self; }
+    const text = await blob.text();
+    check('sin diálogo de guardar: se descarga la copia cifrada', h.download === true && r.downloaded === true && clicks === 1 && link.download === 'copia.json' && strip(await B.decryptBackup(JSON.parse(text), { dek })) === strip(plain));
+    check('isSameBackup: acepta el archivo descargado y rechaza otro o uno cortado', (await BF.isSameBackup(new Blob([text]), r.sha)) && !(await BF.isSameBackup(new Blob([text.slice(0, -1)]), r.sha)) && !(await BF.isSameBackup(new Blob(['{}']), r.sha)));
+  }
   // Tras cambiar otra vez la contraseña, la copia vieja se abre con la de entonces
   const dr = await K.dekRawFromPasskey();
   await SC.changeRecoveryPassword(dr, 'tercera-contraseña-de-recuperación-789', ITER); dr.fill(0);

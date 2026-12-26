@@ -113,7 +113,7 @@ async function askExport() {
     $t('La copia contiene todo tu historial, cifrado.'),
     $t('En este equipo se abre sin más; en otro te pedirá la contraseña de recuperación (la de ahora: si la cambias, esta copia seguirá abriéndose con la de hoy).')
   ], [
-    { label: $t('Elegir dónde guardar'), primary: true, onClick: () => run(doExport) },
+    { label: self.showSaveFilePicker ? $t('Elegir dónde guardar') : $t('Descargar copia'), primary: true, onClick: () => run(doExport) },
     { label: $t('Cancelar'), closes: true, onClick: hide },
   ]);
 }
@@ -125,6 +125,13 @@ async function doExport() {
   const { model } = await loadModel();
   if (!model) throw new Error($t('todavía no hay base v3 que copiar.'));
   const r = await writeEncryptedBackup(handle, model);
+  if (r.downloaded) {
+    show('ok', [
+      $t`Copia cifrada descargada: ${handle.name} · ${fmt(r.counts.pages)} páginas y ${fmt(r.counts.visits)} visitas (${(r.bytes / 1048576).toFixed(1)} MB).`,
+      $t('Comprueba que está en tu carpeta de descargas. Para abrirla en otro equipo hará falta la contraseña de recuperación.')
+    ]);
+    return;
+  }
   show('ok', [
     $t`Copia cifrada guardada: ${handle.name} · ${fmt(r.counts.pages)} páginas y ${fmt(r.counts.visits)} visitas (${(r.bytes / 1048576).toFixed(1)} MB).`,
     $t('Para abrirla en otro equipo hará falta la contraseña de recuperación.')

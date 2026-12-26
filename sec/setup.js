@@ -12,7 +12,7 @@ import {
 } from './setup-core.js';
 import { REPAIR_KEY } from './keys.js';
 import { loadIndex } from '../semantic/vectors.js';
-import { pickBackupFile, writeEncryptedBackup } from './backup-file.js';
+import { pickBackupFile, writeEncryptedBackup, isSameBackup } from './backup-file.js';
 import { loadModel, getMeta, quarantineJournal } from '../v3/store.js';
 import { buildV3 } from '../v3/migrate.js';
 import { legacyRetired } from '../v3/legacy.js';
@@ -165,7 +165,8 @@ function stepBody(id) {
     if (id === 'b') { const row = el('div', 'sec-row'); row.append(btn($t('Crear passkey con Touch ID'), stepB, true)); wrap.append(row); }
     if (id === 'd') {
       const row = el('div', 'sec-row');
-      row.append(btn($t('Guardar copia cifrada…'), stepD, true));
+      if (W.downloaded) row.append(btn($t('Elegir el archivo descargado'), checkDownload, true), btn($t('Descargar otra vez'), stepD));
+      else row.append(btn($t('Guardar copia cifrada…'), stepD, true));
       wrap.append(row);
     }
     if (id === 'e') {
@@ -280,10 +281,35 @@ function stepD() {
     const { model } = await loadModel();
     if (!model) throw new Error($t('No hay base v3 que copiar. Abre verify.html y pulsa «Construir v3».'));
     const r = await writeEncryptedBackup(handle, model);
-    W.st.d = 'ok';
-    W.out.d = { kind: 'ok', text: $t`Copia cifrada guardada en «${handle.name}»: ${fmt(r.counts.pages)} páginas y ${fmt(r.counts.visits)} visitas (${(r.bytes / 1048576).toFixed(1)} MB).` };
-    W.st.e = 'active';
+    if (r.downloaded) {
+      // Una descarga se puede cancelar o bloquear sin que la página se entere: no se sigue hasta ver el archivo.
+      W.downloaded = { name: handle.name, r };
+      setSt('d', 'active', { kind: 'info', text: $t`Copia descargada como «${handle.name}». Para seguir, elige ese archivo en tu carpeta de descargas: así se comprueba que se ha guardado bien.` });
+      return;
+    }
+    backupDone(handle.name, r);
   });
+}
+function backupDone(name, r) {
+  W.downloaded = null;
+  W.st.d = 'ok';
+  W.out.d = { kind: 'ok', text: $t`Copia cifrada guardada en «${name}»: ${fmt(r.counts.pages)} páginas y ${fmt(r.counts.visits)} visitas (${(r.bytes / 1048576).toFixed(1)} MB).` };
+  W.st.e = 'active';
+}
+function checkDownload() {
+  const i = el('input'); i.type = 'file'; i.accept = '.json,application/json'; i.hidden = true;
+  i.onchange = () => {
+    const f = i.files && i.files[0];
+    i.remove();
+    if (f) guarded('d', async () => {
+      if (!W.downloaded) return;
+      const { r } = W.downloaded;
+      if (await isSameBackup(f, r.sha)) backupDone(f.name, r);
+      else setSt('d', 'active', { kind: 'err', text: $t`«${f.name}» no es la copia que se acaba de descargar. Elige el archivo correcto o descárgala otra vez.` });
+    });
+  };
+  document.body.append(i);
+  i.click();
 }
 
 // Antes de un paso que lee o escribe cifrado: tiene que estar desbloqueado.

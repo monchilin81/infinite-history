@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0FWc0883cKcaXbM4T9XJQx/GPiypa/+mmASzS02i0yOReUAibRSf6QLeV3i9IjN5xkogDXUBuJBYbmkT3oFLmibNJdHdbnh+DikHW4VlQVBP6w6sGSzdNBPXbEyI9WGGn7LTl0NkKvm0KN+UStBzhe4pxTMY/g3b+nSETfIGf5Os7XubVGBXtDfIVTafStXqEZai2WkWoUjrcisswdv8YFMWVWzAdMGHdkRwP+CO/Dq3AQgYXPPndbikSmmUrPvcMZ7NkAuJS/oUmJz3Pj2GhldIWkn5aSfP/hrchuTvf4r8uGHKJsQSDQPTqb8UAJ8YoMwNK+sUhsuYRvLSn8FfsQIDAQAB",
   "name": "Infinite History",
   "description": "__MSG_description__",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "default_locale": "en",
   "permissions": [
     "history",
